@@ -14,7 +14,7 @@ import type { Game } from '../games/types';
 import { listCollections, saveCollection } from '../storage/collections';
 import { Binder } from './Binder';
 import { CardDialog } from './CardDialog';
-import { confirmDanger, dialogs } from './dialog';
+import { confirmDanger } from './dialog';
 import { safeFileName, saveTextFile } from './exportFile';
 import { Search } from './Search';
 import { useCardTooltip } from './Tooltip';
@@ -58,18 +58,16 @@ export function Planner({
     setError('');
   }, []);
 
-  const save = useCallback(async (): Promise<boolean> => {
-    if (!collection || !dirty) return true;
+  const save = useCallback(async () => {
+    if (!collection || !dirty) return;
     const toSave = { ...collection, updatedAt: Date.now() };
     try {
       await saveCollection(toSave);
       setCollection(toSave);
       setDirty(false);
       setError('');
-      return true;
     } catch (e) {
       setError(`Save failed: ${e instanceof Error ? e.message : String(e)}`);
-      return false;
     }
   }, [collection, dirty]);
 
@@ -86,19 +84,15 @@ export function Planner({
   }, [save]);
 
   const back = async () => {
-    if (dirty) {
-      const choice = await dialogs.choose({
-        title: 'Unsaved changes',
-        message: `"${collection?.name ?? 'This collection'}" has changes that are not saved.`,
-        choices: [
-          { label: 'Cancel', value: 'cancel' },
-          { label: "Don't save", value: 'discard', variant: 'danger' },
-          { label: 'Save', value: 'save', variant: 'primary' },
-        ],
-      });
-      if (choice === null || choice === 'cancel') return;
-      if (choice === 'save' && !(await save())) return; // the error is shown in the top bar
-    }
+    if (
+      dirty &&
+      !(await confirmDanger(
+        'Unsaved changes',
+        `"${collection?.name ?? 'This collection'}" has changes that were not saved. Leave without saving?`,
+        'Discard changes',
+      ))
+    )
+      return;
     onBack();
   };
 

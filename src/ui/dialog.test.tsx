@@ -27,27 +27,4 @@ describe('dialogs', () => {
     fireEvent.mouseDown(container.ownerDocument.querySelector('.modal-overlay')!);
     expect(await p).toBe(false);
   });
-
-  it('choose returns the chosen value, or null when dismissed', async () => {
-    render(<DialogHost />);
-    let p!: Promise<string | null>;
-    const ask = () =>
-      act(
-        () =>
-          void (p = dialogs.choose({
-            title: 'T',
-            message: 'M',
-            choices: [
-              { label: 'Save', value: 'save' },
-              { label: 'Discard', value: 'discard' },
-            ],
-          })),
-      );
-    ask();
-    fireEvent.click(screen.getByText('Discard'));
-    expect(await p).toBe('discard');
-    ask();
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(await p).toBeNull();
-  });
 });
