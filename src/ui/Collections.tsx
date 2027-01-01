@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   POCKET_LAYOUTS,
   MAX_PAGES,
-  coverCardId,
+  coverSlot,
+  slotLang,
   createCollection,
   filledCount,
   money,
@@ -85,18 +86,20 @@ function NewCollectionDialog({
 
 function Tile({
   c,
+  game,
   catalog,
   onOpen,
   onChanged,
 }: {
   c: Collection;
+  game: Game;
   catalog: ReadyCatalog;
   onOpen: () => void;
   onChanged: () => void;
 }) {
-  const coverId = coverCardId(c);
-  const cover = coverId ? catalog.byId.get(coverId) : undefined;
-  const { total } = totalValue(c, catalog.prices);
+  const slot = coverSlot(c);
+  const cover = slot && catalog.byId.get(slot.cardId);
+  const { total } = totalValue(c, catalog.byId, catalog.prices);
   return (
     <div
       className="tile"
@@ -108,7 +111,13 @@ function Tile({
     >
       <div
         className="cover"
-        style={cover ? { backgroundImage: `url(${cover.image})` } : undefined}
+        style={
+          cover
+            ? {
+                backgroundImage: `url(${game.imageFor(cover, slot ? slotLang(slot, cover) : cover.language)}), url(${cover.image})`,
+              }
+            : undefined
+        }
       />
       <div className="body">
         <b>{c.name}</b>
@@ -174,7 +183,14 @@ export function Collections({
       <main className="tile-grid">
         {error && <p className="bad">{error}</p>}
         {list?.map((c) => (
-          <Tile key={c.id} c={c} catalog={catalog} onOpen={() => onOpen(c.id)} onChanged={reload} />
+          <Tile
+            key={c.id}
+            c={c}
+            game={game}
+            catalog={catalog}
+            onOpen={() => onOpen(c.id)}
+            onChanged={reload}
+          />
         ))}
         {list?.length === 0 && <p className="muted">No collection yet. Create your first one.</p>}
       </main>

@@ -9,7 +9,8 @@ const card = (id: string, name: string): Card => ({
   name,
   set: 'OP-01',
   rarity: 'SR',
-  language: 'JP',
+  special: [],
+  language: 'EN',
   type: 'Character',
   colors: ['Red'],
   image: '/x',
@@ -31,14 +32,14 @@ describe('csvField', () => {
 describe('collectionToCsv', () => {
   it('lists the filled slots with their page, row and column', () => {
     let c = createCollection({ game: 'g', name: 'n', cols: 3, rows: 3, pages: 2 }, 'id');
-    c = placeCard(placeCard(c, 0, 'OP01-001'), 13, 'OP01-002_p1');
+    c = placeCard(placeCard(c, 0, 'OP01-001'), 13, 'OP01-002_p1', 'JP');
     const byId = new Map([
       ['OP01-001', card('OP01-001', 'Zoro, Pirate')],
       ['OP01-002_p1', card('OP01-002_p1', 'Nami')],
     ]);
     const lines = collectionToCsv(c, byId, { 'OP01-001': 1.5 }).trim().split('\r\n');
     expect(lines).toHaveLength(3);
-    expect(lines[1]).toBe('1,1,1,OP01-001,OP01-001,"Zoro, Pirate",OP-01,SR,JP,Character,1.50');
+    expect(lines[1]).toBe('1,1,1,OP01-001,OP01-001,"Zoro, Pirate",OP-01,SR,EN,Character,1.50');
     expect(lines[2]).toBe('2,2,2,OP01-002,OP01-002_p1,Nami,OP-01,SR,JP,Character,');
   });
 });

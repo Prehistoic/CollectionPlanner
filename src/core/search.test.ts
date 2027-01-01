@@ -5,13 +5,14 @@ import type { Card } from './types';
 const card = (
   id: string,
   name: string,
-  o: Partial<Pick<Card, 'language' | 'set' | 'type' | 'colors'>> = {},
+  o: Partial<Pick<Card, 'language' | 'set' | 'type' | 'colors' | 'rarity' | 'special'>> = {},
 ): Card => ({
   id,
   code: id.split('_')[0],
   name,
   set: o.set ?? 'OP-01',
-  rarity: 'UC',
+  rarity: o.rarity ?? 'UC',
+  special: o.special ?? [],
   language: o.language ?? 'EN',
   type: o.type ?? 'Character',
   colors: o.colors ?? ['Blue'],
@@ -25,11 +26,19 @@ const cards = [
   card('OP01-077_p10', 'Perona', { language: 'JP' }),
   card('OP01-077_p2', 'Perona'),
   card('OP01-015', 'Tony Tony.Chopper', { colors: ['Red'] }),
-  card('OP10-001', 'Some Leader', { set: 'OP-10', type: 'Leader', colors: ['Red', 'Green'] }),
+  card('OP10-001', 'Some Leader', {
+    set: 'OP-10',
+    type: 'Leader',
+    colors: ['Red', 'Green'],
+    rarity: 'SR',
+    special: ['SP'],
+  }),
 ];
 const index = buildIndex(cards);
 const f = (o: Partial<Filters>): Filters => ({ ...NO_FILTERS, ...o });
-const ids = (o: Partial<Filters>) => searchCards(index, f(o)).map((c) => c.id);
+const versions = (c: Card) => (c.language === 'EN' ? ['EN', 'JP', 'CN'] : [c.language]);
+const hits = (o: Partial<Filters>) => searchCards(index, f(o), versions);
+const ids = (o: Partial<Filters>) => hits(o).map((h) => h.card.id);
 
 describe('search', () => {
   it('returns nothing until a query or a filter is given', () => {
@@ -51,12 +60,26 @@ describe('search', () => {
     expect(ids({ query: 'perona chopper' })).toHaveLength(0);
   });
   it('filters by language, set, type and colour, alone or with a query', () => {
-    expect(ids({ query: 'perona', languages: ['JP'] })).toEqual(['OP01-077_p10']);
+    expect(ids({ query: 'perona', rarity: 'UC' })).toHaveLength(5);
     expect(ids({ set: 'OP-10' })).toEqual(['OP10-001']);
     expect(ids({ type: 'Leader' })).toEqual(['OP10-001']);
     expect(ids({ colors: ['Green'] })).toEqual(['OP10-001']);
     expect(ids({ colors: ['Red'] })).toEqual(['OP01-015', 'OP10-001']);
     expect(ids({ colors: ['Red'], type: 'Character' })).toEqual(['OP01-015']);
+  });
+  it('filters by rarity, including special rarities', () => {
+    expect(ids({ rarity: 'SR' })).toEqual(['OP10-001']);
+    expect(ids({ rarity: 'SP' })).toEqual(['OP10-001']);
+    expect(ids({ rarity: 'UC', set: 'OP-10' })).toEqual([]);
+  });
+  it('shows versions: every EN print in the language, plus the prints of that language', () => {
+    const jp = hits({ language: 'JP' });
+    expect(jp.map((h) => h.card.id)).toContain('OP01-077');
+    expect(jp.map((h) => h.card.id)).toContain('OP01-077_p10');
+    expect(jp.every((h) => h.lang === 'JP')).toBe(true);
+    expect(hits({ language: 'FR' })).toEqual([]);
+    expect(hits({ query: 'chopper' })[0].lang).toBe('EN');
+    expect(hits({ query: 'perona' }).find((h) => h.card.id === 'OP01-077_p10')?.lang).toBe('JP');
   });
   it('lists the sets in natural order', () => {
     expect(index.sets).toEqual(['OP-01', 'OP-10']);

@@ -12,7 +12,7 @@ interface Props {
   index: SearchIndex;
   collection: Collection;
   onChange: (c: Collection) => void;
-  onHover: (e: React.MouseEvent | null, card: Card) => void;
+  onHover: (e: React.MouseEvent | null, card: Card, lang: string) => void;
 }
 
 const toggle = (list: string[], v: string) =>
@@ -23,7 +23,10 @@ export function Search({ game, index, collection, onChange, onHover }: Props) {
   const [shown, setShown] = useState(CHUNK);
   const [over, setOver] = useState(false);
   const deferred = useDeferredValue(filters);
-  const results = useMemo(() => searchCards(index, deferred), [index, deferred]);
+  const results = useMemo(
+    () => searchCards(index, deferred, game.versions),
+    [index, deferred, game],
+  );
   const update = (patch: Partial<Filters>) => {
     setFilters((f) => ({ ...f, ...patch }));
     setShown(CHUNK);
@@ -80,6 +83,18 @@ export function Search({ game, index, collection, onChange, onHover }: Props) {
             </option>
           ))}
         </select>
+        <select
+          value={filters.rarity}
+          onChange={(e) => update({ rarity: e.target.value })}
+          aria-label="Rarity"
+        >
+          <option value="">All rarities</option>
+          {game.rarities.map((r) => (
+            <option key={r} value={r}>
+              {r}
+            </option>
+          ))}
+        </select>
       </div>
       <div className="filters">
         <div className="colors">
@@ -99,9 +114,10 @@ export function Search({ game, index, collection, onChange, onHover }: Props) {
           {game.languages.map((l) => (
             <button
               key={l}
-              className={filters.languages.includes(l) ? 'chip on' : 'chip'}
-              aria-pressed={filters.languages.includes(l)}
-              onClick={() => update({ languages: toggle(filters.languages, l) })}
+              className={filters.language === l ? 'chip on' : 'chip'}
+              aria-pressed={filters.language === l}
+              title={`Show the ${l} versions`}
+              onClick={() => update({ language: filters.language === l ? '' : l })}
             >
               {l}
             </button>
@@ -110,6 +126,11 @@ export function Search({ game, index, collection, onChange, onHover }: Props) {
       </div>
       <div className="row">
         <span className="muted">{isActive(filters) ? `${results.length} cards` : ''}</span>
+        {filters.language && filters.language !== 'EN' && (
+          <span className="muted" title="TCGplayer only sells the English cards">
+            · no price in {filters.language}
+          </span>
+        )}
         <div className="grow" />
         {isActive(filters) && (
           <button
@@ -130,14 +151,17 @@ export function Search({ game, index, collection, onChange, onHover }: Props) {
           if (el.scrollTop + el.clientHeight > el.scrollHeight - 400) setShown((n) => n + CHUNK);
         }}
       >
-        {results.slice(0, shown).map((card) => (
+        {results.slice(0, shown).map(({ card, lang }) => (
           <CardView
-            key={card.id}
+            key={`${card.id}:${lang}`}
             card={card}
+            lang={lang}
+            src={game.imageFor(card, lang)}
             draggable
             onHover={onHover}
             onDragStart={(e) => {
               e.dataTransfer.setData('text/card', card.id);
+              e.dataTransfer.setData('text/lang', lang);
               e.dataTransfer.effectAllowed = 'copy';
             }}
           />

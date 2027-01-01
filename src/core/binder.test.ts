@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   clearSlot,
-  coverCardId,
+  coverSlot,
+  priceFor,
+  slotLang,
   createCollection,
   filledCount,
   isCollection,
   placeCard,
   spreadCount,
   spreadPages,
+  pageLabel,
   resizePages,
   cardsLostByResize,
   swapSlots,
@@ -17,6 +20,19 @@ import {
 } from './binder';
 import type { Card } from './types';
 
+const card = (id: string): Card => ({
+  id,
+  code: id,
+  name: id,
+  set: 'OP-01',
+  rarity: 'SR',
+  special: ['SP'],
+  language: 'EN',
+  type: 'Character',
+  colors: ['Blue'],
+  image: '/x',
+  sourceImage: null,
+});
 const make = () =>
   createCollection({ game: 'onepiece', name: ' Mine ', cols: 3, rows: 3, pages: 4 }, 'id-1', 1000);
 
@@ -63,15 +79,29 @@ describe('slot operations', () => {
     expect(clearSlot(c, -1)).toBe(c);
   });
   it('finds the cover', () => {
-    expect(coverCardId(placeCard(make(), 7, 'Z'))).toBe('Z');
+    expect(coverSlot(placeCard(make(), 7, 'Z', 'JP'))).toEqual({ cardId: 'Z', lang: 'JP' });
   });
 });
 
 describe('value', () => {
+  const byId = new Map([
+    ['A', { ...card('A'), language: 'EN' }],
+    ['B', { ...card('B'), language: 'EN' }],
+    ['C', { ...card('C'), language: 'EN' }],
+  ]);
   it('sums known prices and counts the unpriced cards', () => {
     let c = make();
     c = placeCard(placeCard(placeCard(c, 0, 'A'), 1, 'B'), 2, 'C');
-    expect(totalValue(c, { A: 1.5, B: 2 })).toEqual({ total: 3.5, unpriced: 1 });
+    expect(totalValue(c, byId, { A: 1.5, B: 2 })).toEqual({ total: 3.5, unpriced: 1 });
+  });
+  it('has no price for the Japanese or Chinese version of a card', () => {
+    const a = byId.get('A')!;
+    expect(priceFor(a, 'EN', { A: 1.5 })).toBe(1.5);
+    expect(priceFor(a, 'JP', { A: 1.5 })).toBeUndefined();
+    const c = placeCard(placeCard(make(), 0, 'A', 'EN'), 1, 'A', 'JP');
+    expect(totalValue(c, byId, { A: 1.5 })).toEqual({ total: 1.5, unpriced: 1 });
+    expect(slotLang({ cardId: 'A' }, a)).toBe('EN');
+    expect(slotLang({ cardId: 'A', lang: 'CN' }, a)).toBe('CN');
   });
 });
 
@@ -81,6 +111,12 @@ describe('spreads', () => {
     expect(spreadPages(0, 5)).toEqual([null, 0]);
     expect(spreadPages(1, 5)).toEqual([1, 2]);
     expect(spreadPages(2, 5)).toEqual([3, 4]);
+  });
+  it('labels the open pages and the page count', () => {
+    expect(pageLabel(0, 20)).toBe('Page 1 of 20');
+    expect(pageLabel(1, 20)).toBe('Pages 2–3 of 20');
+    expect(pageLabel(10, 20)).toBe('Page 20 of 20');
+    expect(pageLabel(2, 5)).toBe('Pages 4–5 of 5');
   });
   it('shows the last page alone on the left when the page count is even', () => {
     expect(spreadCount(4)).toBe(3);
@@ -122,20 +158,19 @@ describe('isCollection', () => {
 });
 
 describe('tooltipLines', () => {
-  const card: Card = {
-    id: 'OP01-077',
-    code: 'OP01-077',
-    name: 'Perona',
-    set: 'OP-01',
-    rarity: 'UC',
-    language: 'EN',
-    type: 'Character',
-    colors: ['Blue'],
-    image: '/x',
-    sourceImage: null,
-  };
+  const perona: Card = { ...card('OP01-077'), name: 'Perona', rarity: 'UC', special: [] };
   it('shows name, set/rarity/language, a gap, then the TCGplayer price', () => {
-    expect(tooltipLines(card, 0.39)).toEqual(['Perona', 'OP-01 · UC · EN', '', 'TCGplayer: $0.39']);
-    expect(tooltipLines(card, undefined).at(-1)).toBe('TCGplayer: N/A');
+    expect(tooltipLines(perona, 'EN', 0.39)).toEqual([
+      'Perona',
+      'OP-01 · UC · EN',
+      '',
+      'TCGplayer: $0.39',
+    ]);
+    expect(tooltipLines(perona, 'JP', undefined).at(-1)).toBe('TCGplayer: N/A');
+  });
+  it('shows special rarities', () => {
+    expect(tooltipLines({ ...perona, rarity: 'SR', special: ['SP'] }, 'EN', 1)[1]).toBe(
+      'OP-01 · SR SP · EN',
+    );
   });
 });

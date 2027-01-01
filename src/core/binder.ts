@@ -1,4 +1,4 @@
-import type { Card, Collection, Prices } from './types';
+import type { Card, Collection, Prices, Slot } from './types';
 
 export interface PocketLayout {
   cols: number;
@@ -59,10 +59,10 @@ const inRange = (c: Collection, index: number) =>
   Number.isInteger(index) && index >= 0 && index < c.slots.length;
 
 /** Puts a card in a slot, replacing what was there. */
-export function placeCard(c: Collection, index: number, cardId: string): Collection {
+export function placeCard(c: Collection, index: number, cardId: string, lang?: string): Collection {
   if (!inRange(c, index)) return c;
   const slots = c.slots.slice();
-  slots[index] = { cardId };
+  slots[index] = lang ? { cardId, lang } : { cardId };
   return { ...c, slots };
 }
 
@@ -83,13 +83,29 @@ export function swapSlots(c: Collection, a: number, b: number): Collection {
 
 export const filledCount = (c: Collection): number => c.slots.filter(Boolean).length;
 
+/** Language a slot shows: the chosen version, or the print's own language. */
+export const slotLang = (slot: Slot, card: Card): string => slot.lang ?? card.language;
+
+/**
+ * Lowest TCGplayer price of a card in a language. Prices exist for the English prints only:
+ * TCGplayer does not sell the Japanese or Chinese versions.
+ */
+export function priceFor(card: Card, lang: string, prices: Prices): number | undefined {
+  return lang === card.language ? prices[card.id] : undefined;
+}
+
 /** Sum of the known lowest prices of the cards in the binder, and how many cards had none. */
-export function totalValue(c: Collection, prices: Prices): { total: number; unpriced: number } {
+export function totalValue(
+  c: Collection,
+  byId: Map<string, Card>,
+  prices: Prices,
+): { total: number; unpriced: number } {
   let total = 0;
   let unpriced = 0;
   for (const s of c.slots) {
     if (!s) continue;
-    const p = prices[s.cardId];
+    const card = byId.get(s.cardId);
+    const p = card && priceFor(card, slotLang(s, card), prices);
     if (p === undefined) unpriced++;
     else total += p;
   }
@@ -104,6 +120,13 @@ export function totalValue(c: Collection, prices: Prices): { total: number; unpr
 export function spreadPages(spread: number, pages: number): [number | null, number | null] {
   const side = (p: number) => (p >= 0 && p < pages ? p : null);
   return [side(spread * 2 - 1), side(spread * 2)];
+}
+
+/** Where the open binder is: "Pages 2–3 of 20", "Page 1 of 20". */
+export function pageLabel(spread: number, pages: number): string {
+  const shown = spreadPages(spread, pages).filter((p): p is number => p !== null);
+  const range = shown.length > 1 ? `Pages ${shown[0] + 1}–${shown[1] + 1}` : `Page ${shown[0] + 1}`;
+  return `${range} of ${pages}`;
 }
 
 export const spreadCount = (pages: number): number => Math.floor(pages / 2) + 1;
@@ -123,8 +146,8 @@ export function resizePages(c: Collection, pages: number): Collection {
 }
 
 /** The first card of the binder, used as the cover of its tile. */
-export function coverCardId(c: Collection): string | undefined {
-  return c.slots.find(Boolean)?.cardId;
+export function coverSlot(c: Collection): Slot | undefined {
+  return c.slots.find((s): s is Slot => s !== null);
 }
 
 export function isCollection(value: unknown): value is Collection {
@@ -141,23 +164,28 @@ export function isCollection(value: unknown): value is Collection {
     Array.isArray(v.slots) &&
     v.slots.length === (v.cols as number) * (v.rows as number) * (v.pages as number) &&
     v.slots.every(
-      (s) => s === null || (typeof s === 'object' && typeof (s as Slot).cardId === 'string'),
+      (s) =>
+        s === null ||
+        (typeof s === 'object' &&
+          typeof s.cardId === 'string' &&
+          (s.lang === undefined || typeof s.lang === 'string')),
     ) &&
     typeof v.createdAt === 'number' &&
     typeof v.updatedAt === 'number'
   );
 }
 
-type Slot = { cardId: string };
-
 export function money(n: number | undefined): string {
   return n === undefined ? 'N/A' : `$${n.toFixed(2)}`;
 }
 
-export function tooltipLines(card: Card, price: number | undefined): string[] {
+/** Rarity as shown on the card: `SR`, or `SR SP` for a special print. */
+export const rarityLabel = (card: Card): string => [card.rarity, ...card.special].join(' ');
+
+export function tooltipLines(card: Card, lang: string, price: number | undefined): string[] {
   return [
     card.name,
-    `${card.set} · ${card.rarity} · ${card.language}`,
+    `${card.set} · ${rarityLabel(card)} · ${lang}`,
     '',
     `TCGplayer: ${money(price)}`,
   ];

@@ -21,22 +21,39 @@ export interface SearchIndex {
 
 export interface Filters {
   query: string;
-  languages: string[];
-  /** Empty string = any set / any type. */
+  /** Language version to show; empty = every print in its own language. */
+  language: string;
+  /** Empty string = any set / type / rarity. */
   set: string;
   type: string;
+  /** A base rarity (`SR`) or a special one (`SP`). */
+  rarity: string;
   /** A card matches when it has at least one of these colours. */
   colors: string[];
 }
 
-export const NO_FILTERS: Filters = { query: '', languages: [], set: '', type: '', colors: [] };
+export const NO_FILTERS: Filters = {
+  query: '',
+  language: '',
+  set: '',
+  type: '',
+  rarity: '',
+  colors: [],
+};
+
+/** A print shown in a language (its own, or another version of the same artwork). */
+export interface Hit {
+  card: Card;
+  lang: string;
+}
 
 /** True when the user has asked for something: a query or at least one filter. */
 export const isActive = (f: Filters): boolean =>
   f.query.trim() !== '' ||
-  f.languages.length > 0 ||
+  f.language !== '' ||
   f.set !== '' ||
   f.type !== '' ||
+  f.rarity !== '' ||
   f.colors.length > 0;
 
 const naturalCompare = new Intl.Collator('en', { numeric: true }).compare;
@@ -53,18 +70,25 @@ export function buildIndex(cards: Card[]): SearchIndex {
 }
 
 /** Cards matching the query words and every filter. Nothing is returned until something is asked. */
-export function searchCards(index: SearchIndex, filters: Filters): Card[] {
+export function searchCards(
+  index: SearchIndex,
+  filters: Filters,
+  versions: (card: Card) => string[],
+): Hit[] {
   if (!isActive(filters)) return [];
   const terms = filters.query.toLowerCase().split(/\s+/).filter(Boolean);
-  const out: Card[] = [];
+  const out: Hit[] = [];
   for (let i = 0; i < index.cards.length; i++) {
     const card = index.cards[i];
-    if (filters.languages.length && !filters.languages.includes(card.language)) continue;
+    if (filters.language && !versions(card).includes(filters.language)) continue;
     if (filters.set && card.set !== filters.set) continue;
     if (filters.type && card.type !== filters.type) continue;
+    if (filters.rarity && card.rarity !== filters.rarity && !card.special.includes(filters.rarity))
+      continue;
     if (filters.colors.length && !card.colors.some((c) => filters.colors.includes(c))) continue;
     const hay = index.haystacks[i];
-    if (terms.every((t) => hay.includes(t))) out.push(card);
+    if (terms.every((t) => hay.includes(t)))
+      out.push({ card, lang: filters.language || card.language });
   }
   return out;
 }

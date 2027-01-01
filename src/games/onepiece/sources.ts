@@ -40,6 +40,9 @@ export function toCard(raw: unknown): Card | undefined {
     name,
     set: str(raw.set) ?? '',
     rarity: str(raw.rarity) ?? '',
+    special: Array.isArray(raw.specialRarities)
+      ? raw.specialRarities.filter((r): r is string => typeof r === 'string')
+      : [],
     language: str(raw.language) ?? 'EN',
     type,
     colors: Array.isArray(raw.colors)

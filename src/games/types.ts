@@ -15,7 +15,12 @@ export interface Game {
   languages: string[];
   /** Card types offered in the filter. */
   types: string[];
+  rarities: string[];
   colors: GameColor[];
+  /** Languages a print can be planned in (its own, plus the versions of the same artwork). */
+  versions(card: Card): string[];
+  /** Picture of a print in a language; may not exist, the caller falls back to `card.image`. */
+  imageFor(card: Card, lang: string): string;
   fetchCards(onProgress?: (done: number, total: number) => void): Promise<Card[]>;
   fetchPrices(): Promise<Prices>;
 }
