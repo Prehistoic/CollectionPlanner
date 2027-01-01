@@ -1,0 +1,673 @@
+:root {
+  color-scheme: dark;
+  --bg: #12151b;
+  --panel: #1a1e26;
+  --panel2: #222733;
+  --line: #2f3542;
+  --text: #e8eaed;
+  --muted: #8f97a6;
+  --accent: #e5a03a;
+  --bad: #ef6b6b;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+.app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px system-ui,
+    sans-serif;
+  overflow: hidden;
+}
+h1,
+h2 {
+  margin: 0;
+  font-size: 18px;
+}
+input,
+select,
+button {
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button.primary {
+  background: var(--accent);
+  color: #1a1205;
+  border-color: var(--accent);
+  font-weight: 600;
+}
+button.danger:hover {
+  background: #4a1d20;
+  border-color: var(--bad);
+}
+.muted {
+  color: var(--muted);
+}
+.bad {
+  color: var(--bad);
+}
+.grow {
+  flex: 1;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.splash {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.planner {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+/* Title bar and resize edges */
+.titlebar {
+  flex: none;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 10px;
+  background: #0d0f14;
+  border-bottom: 1px solid var(--line);
+  user-select: none;
+}
+.titlebar-logo {
+  width: 18px;
+  height: 18px;
+}
+.titlebar-name {
+  flex: 1;
+  font-size: 12px;
+  color: var(--muted);
+}
+.titlebar-buttons {
+  display: flex;
+  height: 100%;
+}
+.titlebar-buttons button {
+  width: 46px;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.titlebar-buttons button:hover {
+  background: #ffffff18;
+}
+.titlebar-buttons button.close:hover {
+  background: #e81123;
+}
+.edge {
+  position: fixed;
+  z-index: 50;
+}
+.edge.n,
+.edge.s {
+  left: 6px;
+  right: 6px;
+  height: 5px;
+  cursor: ns-resize;
+}
+.edge.e,
+.edge.w {
+  top: 6px;
+  bottom: 6px;
+  width: 5px;
+  cursor: ew-resize;
+}
+.edge.n {
+  top: 0;
+}
+.edge.s {
+  bottom: 0;
+}
+.edge.e {
+  right: 0;
+}
+.edge.w {
+  left: 0;
+}
+.edge.ne,
+.edge.nw,
+.edge.se,
+.edge.sw {
+  width: 8px;
+  height: 8px;
+}
+.edge.ne {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+.edge.sw {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize;
+}
+.edge.nw {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+.edge.se {
+  bottom: 0;
+  right: 0;
+  cursor: nwse-resize;
+}
+
+button.link {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  padding: 0;
+}
+
+/* Binder (left). The slot size fits both pages in the box. */
+.binder-box {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  background: #161109;
+  container-type: size;
+  --slot: calc(
+    min((100cqw - 228px) / (var(--cols) * 2.1), (100cqh - 112px) * 0.716 / (var(--rows) * 1.05))
+  );
+}
+.binder-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+.spread {
+  min-width: 100%;
+  min-height: 100%;
+  width: max-content;
+  display: flex;
+  gap: 28px;
+  justify-content: center;
+  align-items: center;
+  padding: 28px;
+}
+.sheet {
+  background: #2d2319;
+  padding: 14px 14px 6px;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px #000a;
+}
+.sheet.dummy {
+  background: #23201d;
+  box-shadow: none;
+  opacity: 0.6;
+}
+.sheet.dummy .slot {
+  visibility: hidden;
+}
+.sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--slot));
+  gap: calc(var(--slot) * 0.05);
+}
+.slot {
+  position: relative;
+  width: var(--slot);
+  aspect-ratio: 63 / 88;
+  border: 1px dashed #6b5a48;
+  border-radius: 4px;
+  background: #00000040;
+}
+.slot.over {
+  outline: 2px solid var(--accent);
+}
+.slot .card {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  padding-top: 0;
+  border-radius: 3px;
+}
+.nav {
+  width: 44px;
+  flex: none;
+  align-self: stretch;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 40px;
+  color: var(--muted);
+  padding: 0;
+  z-index: 2;
+}
+.nav:hover:not(:disabled) {
+  background: #ffffff10;
+  color: var(--text);
+}
+.nav:disabled {
+  opacity: 0.15;
+}
+
+/* Cards: the box keeps the 63:88 ratio of a card and the picture fills it */
+.card {
+  position: relative;
+  width: 100%;
+  height: 0;
+  padding-top: 139.68%;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #0c0e12;
+  cursor: grab;
+}
+.card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.card .lang {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  background: var(--accent);
+  color: #1a1205;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+/* Search (right) */
+.search {
+  width: 520px;
+  flex: none;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.search.over {
+  outline: 2px dashed var(--bad);
+  outline-offset: -4px;
+}
+.filters {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.filters select {
+  flex: 1;
+  min-width: 0;
+}
+.colors {
+  display: flex;
+  gap: 8px;
+}
+.color {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  padding: 0;
+  border: 2px solid #b4bac6;
+  opacity: 0.6;
+}
+.color.on {
+  opacity: 1;
+  border-color: #fff;
+  box-shadow: 0 0 0 2px #ffffff55;
+}
+.color:hover {
+  opacity: 1;
+  border-color: #fff;
+}
+.chips {
+  display: flex;
+  gap: 6px;
+}
+.chip {
+  padding: 2px 10px;
+  border-radius: 12px;
+}
+.chip.on {
+  background: var(--accent);
+  color: #1a1205;
+  border-color: var(--accent);
+}
+.results {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-auto-rows: max-content;
+  gap: 10px;
+  align-content: start;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+  background: #000e;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-width: 150px;
+  max-width: 220px;
+  line-height: 1.4;
+}
+.tip-name {
+  font-weight: 700;
+}
+.tip-gap {
+  height: 8px;
+}
+.tip-price {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Game selection (same as AlmanaTCG's home) */
+.content-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.page {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+}
+.game-tile {
+  position: relative;
+  height: 300px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 22px;
+  box-shadow: 0 8px 20px #0006;
+  will-change: transform;
+  contain: paint;
+  transition: transform 0.15s;
+}
+.game-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--tile-image);
+  background-size: cover;
+  background-position: center;
+}
+.game-tile > h2 {
+  position: relative;
+  font-size: 26px;
+  text-shadow: 0 2px 8px #000a;
+}
+.game-tile:hover,
+.game-tile:focus-visible {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+  outline: none;
+}
+
+/* Planner top bar: groups separated by a thin line */
+.topbar h1 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  max-width: 28ch;
+}
+.topbar .group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+}
+.group .count {
+  min-width: 2.5ch;
+  text-align: center;
+}
+
+/* Where we are in the binder */
+.page-badge {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  background: #000b;
+  border: 1px solid var(--line);
+  padding: 4px 14px;
+  border-radius: 14px;
+  font-weight: 600;
+  user-select: none;
+  pointer-events: none;
+}
+.card.approx img {
+  opacity: 0.8;
+}
+.card .lang {
+  white-space: nowrap;
+}
+
+.page h1 {
+  font-size: 28px;
+}
+
+/* Collection tiles reuse the game tile; the card art is cropped from the top */
+.collection-tile::before {
+  background-position: center 20%;
+}
+.collection-tile .tile-info {
+  position: relative;
+  color: #d5d9e3;
+  margin-top: 4px;
+}
+.tile-delete {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  background: #000a;
+}
+.new-tile {
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--panel);
+  border: 2px dashed var(--line);
+  box-shadow: none;
+}
+.new-tile::before {
+  display: none;
+}
+.new-tile .plus {
+  position: relative;
+  font-size: 56px;
+  line-height: 1;
+  color: var(--accent);
+}
+
+/* Card details dialog */
+
+/* Modals (same look as AlmanaTCG's) */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #05070dcc;
+  display: grid;
+  place-items: center;
+}
+.modal {
+  position: relative;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+  display: grid;
+  gap: 12px;
+  box-shadow: 0 20px 60px #000c;
+}
+.modal-title {
+  font-size: 17px;
+  padding-right: 34px;
+}
+.modal-message {
+  margin: 0;
+  color: var(--muted);
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+.modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+.modal-form {
+  display: grid;
+  gap: 12px;
+}
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+  border-radius: 50%;
+}
+.field {
+  display: grid;
+  gap: 3px;
+}
+.field > span {
+  font-size: 11px;
+  color: var(--muted);
+}
+button.danger-fill {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+}
+.card-modal {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+.card-modal img {
+  height: min(72vh, 680px);
+  width: auto;
+  max-width: 60vw;
+  border-radius: 10px;
+  box-shadow: 0 8px 28px #000a;
+}
+.card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 170px;
+}
+.card-info .tip-price {
+  margin-top: 6px;
+  font-size: 16px;
+}
+
+.hub-version {
+  margin-top: 28px;
+  font-size: 12px;
+}
+button.link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: inherit;
+}
+button.link:hover {
+  text-decoration: underline;
+}

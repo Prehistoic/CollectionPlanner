@@ -1,0 +1,221 @@
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import {
+  POCKET_LAYOUTS,
+  SIDES,
+  MAX_PAGES,
+  coverCardId,
+  createCollection,
+  filledCount,
+  money,
+  totalValue,
+  validateNewCollection,
+} from '../core/binder';
+import type { Collection } from '../core/types';
+import type { ReadyCatalog } from '../data/catalog';
+import type { Game } from '../games/types';
+import { deleteCollection, listCollections, newId, saveCollection } from '../storage/collections';
+import { confirmDanger, Modal } from './dialog';
+
+function NewCollectionDialog({
+  game,
+  onCreate,
+  onCancel,
+}: {
+  game: string;
+  onCreate: (c: Collection) => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState('');
+  const [layout, setLayout] = useState('3x3');
+  const [pages, setPages] = useState(20);
+  const [cols, rows] = layout.split('x').map(Number);
+  const problem = validateNewCollection({ game, name, cols, rows, pages });
+
+  return (
+    <Modal title="New collection" onClose={onCancel}>
+      <form
+        className="modal-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!problem) onCreate(createCollection({ game, name, cols, rows, pages }, newId()));
+        }}
+      >
+        <label className="field">
+          <span>Name</span>
+          <input autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>Pockets per side</span>
+          <select value={layout} onChange={(e) => setLayout(e.target.value)}>
+            {POCKET_LAYOUTS.map((l) => (
+              <option key={`${l.cols}x${l.rows}`} value={`${l.cols}x${l.rows}`}>
+                {l.cols * l.rows} ({l.cols}×{l.rows})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span>Number of pages</span>
+          <input
+            type="number"
+            min={1}
+            max={MAX_PAGES}
+            value={Number.isNaN(pages) ? '' : pages}
+            onChange={(e) => setPages(e.target.valueAsNumber)}
+          />
+        </label>
+        <p className="modal-message">
+          {Number.isInteger(pages) && pages > 0
+            ? `${cols * rows * pages * SIDES} pockets in total (a page has a front and a back). `
+            : ''}
+          The pockets per side cannot be changed afterwards; the number of pages can.
+        </p>
+        <div className="modal-actions">
+          <button type="button" onClick={onCancel}>
+            Cancel
+          </button>
+          <button className="primary" type="submit" disabled={!!problem} title={problem}>
+            Create
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function Tile({
+  c,
+  catalog,
+  onOpen,
+  onChanged,
+}: {
+  c: Collection;
+  catalog: ReadyCatalog;
+  onOpen: () => void;
+  onChanged: () => void;
+}) {
+  const coverId = coverCardId(c);
+  const cover = coverId ? catalog.byId.get(coverId) : undefined;
+  const { total } = totalValue(c, catalog.prices);
+  const shade = 'linear-gradient(to top, #000e 0%, #0008 40%, #0000 70%)';
+  return (
+    <div
+      className="game-tile collection-tile"
+      role="button"
+      tabIndex={0}
+      aria-label={`Open ${c.name}`}
+      style={
+        {
+          '--tile-image': cover
+            ? `${shade}, url(${cover.image})`
+            : `${shade}, linear-gradient(#262c3a, #12151b)`,
+        } as CSSProperties
+      }
+      onClick={onOpen}
+      onKeyDown={(e) => e.key === 'Enter' && onOpen()}
+    >
+      <button
+        className="tile-delete danger"
+        aria-label={`Delete ${c.name}`}
+        onClick={async (e) => {
+          e.stopPropagation();
+          if (
+            await confirmDanger(
+              'Delete collection',
+              `Delete "${c.name}"? This cannot be undone.`,
+              'Delete',
+            )
+          ) {
+            await deleteCollection(c.id);
+            onChanged();
+          }
+        }}
+      >
+        Delete
+      </button>
+      <h2>{c.name}</h2>
+      <span className="tile-info">
+        {filledCount(c)}/{c.slots.length} cards · {c.pages} pages · {c.cols * c.rows} pockets per
+        side · ≈ {money(total)}
+      </span>
+    </div>
+  );
+}
+
+export function Collections({
+  game,
+  catalog,
+  onOpen,
+  onBack,
+}: {
+  game: Game;
+  catalog: ReadyCatalog;
+  onOpen: (id: string) => void;
+  onBack: () => void;
+}) {
+  const [list, setList] = useState<Collection[] | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<string>();
+  const reload = useCallback(() => {
+    listCollections(game.id).then(setList, (e) => setError(String(e)));
+  }, [game.id]);
+  useEffect(reload, [reload]);
+
+  return (
+    <div className="screen">
+      <header className="topbar">
+        <button onClick={onBack}>← Games</button>
+        <b>{game.name}</b>
+        <div className="grow" />
+        {catalog.pricesError && <span className="muted">{catalog.pricesError}</span>}
+      </header>
+      <div className="content-scroll">
+        <div className="page">
+          <h1 style={{ marginBottom: 6 }}>Collections</h1>
+          <p className="muted" style={{ marginBottom: 24 }}>
+            Open a binder to keep planning it, or start a new one.
+          </p>
+          {error && <p className="bad">{error}</p>}
+          <div className="tiles">
+            <div
+              className="game-tile new-tile"
+              role="button"
+              tabIndex={0}
+              onClick={() => setCreating(true)}
+              onKeyDown={(e) => e.key === 'Enter' && setCreating(true)}
+            >
+              <span className="plus">+</span>
+              <h2>New collection</h2>
+            </div>
+            {list?.map((c) => (
+              <Tile
+                key={c.id}
+                c={c}
+                catalog={catalog}
+                onOpen={() => onOpen(c.id)}
+                onChanged={reload}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+      {creating && (
+        <NewCollectionDialog
+          game={game.id}
+          onCancel={() => setCreating(false)}
+          onCreate={async (c) => {
+            try {
+              await saveCollection(c);
+              onOpen(c.id);
+            } catch (e) {
+              setError(
+                `Could not save the collection: ${e instanceof Error ? e.message : String(e)}`,
+              );
+              setCreating(false);
+            }
+          }}
+        />
+      )}
+    </div>
+  );
+}

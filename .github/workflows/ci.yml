@@ -1,0 +1,177 @@
+name: CI and release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  BETTERLEAKS_VERSION: 2.0.3
+
+jobs:
+  checks:
+    name: Lint, types, tests and security scans
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0 # the secrets scan reads the whole git history
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint and static analysis
+        run: npx --no-install eslint .
+      - name: Format check
+        run: npx --no-install prettier --check .
+      - name: Type check
+        run: npx --no-install tsc --noEmit
+      - name: Tests
+        run: npx --no-install vitest run
+      # Manifests must agree; a release/<version> branch must carry that version.
+      - name: Version check
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: node scripts/check-version.mjs "${HEAD_REF}"
+      - name: Dependency audit
+        run: npm audit --audit-level=high
+
+      - name: Install betterleaks
+        run: |
+          base="https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}"
+          archive="betterleaks_${BETTERLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -O "$base/$archive" -O "$base/checksums.txt"
+          grep " $archive\$" checksums.txt | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "$archive" -C "$HOME/.local/bin" betterleaks
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          rm -f "$archive" checksums.txt
+      - name: Secrets scan
+        run: betterleaks git . --config .betterleaks.toml
+
+  version:
+    name: Compute the release version
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # The release version is the one committed in the manifests (set by the last commit of the
+      # release/<version> branch). The script fails if the manifests disagree with each other.
+      - id: version
+        run: echo "version=$(node scripts/check-version.mjs)" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build the ${{ matrix.name }} bundles
+    needs: version
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            bundles: nsis
+            artifact: windows
+            files: |
+              src-tauri/target/release/bundle/nsis/*-setup.exe
+              src-tauri/target/release/bundle/nsis/*-setup.exe.sig
+          - name: Linux
+            os: ubuntu-22.04
+            bundles: appimage,deb,rpm
+            artifact: linux
+            files: |
+              src-tauri/target/release/bundle/appimage/*.AppImage
+              src-tauri/target/release/bundle/appimage/*.AppImage.sig
+              src-tauri/target/release/bundle/deb/*.deb
+              src-tauri/target/release/bundle/rpm/*.rpm
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install the Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev \
+            libayatana-appindicator3-dev libssl-dev patchelf rpm
+
+      - run: npm ci
+
+      # The updater artifacts are signed with a key that only lives in the repository secrets.
+      - name: Build the bundles
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run tauri build -- --bundles ${{ matrix.bundles }}
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+
+  release:
+    name: Publish the release
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag and the release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: bundles
+          merge-multiple: true
+
+      # latest.json is what installed apps poll to find (and verify) the newest version.
+      - name: Build the update manifest
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: node scripts/update-manifest.mjs "${VERSION}" "${GITHUB_REPOSITORY}" bundles latest.json
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          # upload-artifact keeps the folder layout of each bundle type, so list the files only
+          mapfile -t files < <(find bundles -type f)
+          files+=(latest.json)
+          gh release create "v${VERSION}" "${files[@]}" \
+            --target "${GITHUB_SHA}" \
+            --title "CollectionPlanner v${VERSION}" \
+            --generate-notes
