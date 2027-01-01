@@ -253,7 +253,7 @@ button.link {
   padding: 0;
 }
 
-/* Binder (left). The slot size fits both pages in the box at 100%; the wheel zooms from there. */
+/* Binder (left). The slot size fits both pages in the box. */
 .binder-box {
   flex: 1;
   min-width: 0;
@@ -263,15 +263,13 @@ button.link {
   background: #161109;
   container-type: size;
   --slot: calc(
-    min((100cqw - 228px) / (var(--cols) * 2.1), (100cqh - 112px) * 0.716 / (var(--rows) * 1.05)) *
-      var(--zoom)
+    min((100cqw - 228px) / (var(--cols) * 2.1), (100cqh - 112px) * 0.716 / (var(--rows) * 1.05))
   );
 }
 .binder-scroll {
   flex: 1;
   min-width: 0;
   overflow: auto;
-  cursor: grab;
 }
 .spread {
   min-width: 100%;
@@ -338,17 +336,6 @@ button.link {
 }
 .nav:disabled {
   opacity: 0.15;
-}
-.zoom-badge {
-  position: absolute;
-  right: 56px;
-  bottom: 10px;
-  background: #000a;
-  padding: 2px 8px;
-  border-radius: 10px;
-  font-size: 12px;
-  color: var(--muted);
-  user-select: none;
 }
 
 /* Cards: the box keeps the 63:88 ratio of a card and the picture fills it */
@@ -605,4 +592,45 @@ button.link {
   font-size: 56px;
   line-height: 1;
   color: var(--accent);
+}
+
+/* Card details dialog */
+.dialog.card-dialog {
+  position: relative;
+  width: auto;
+  max-width: 92vw;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 20px;
+}
+.card-dialog img {
+  height: min(78vh, 720px);
+  width: auto;
+  max-width: 60vw;
+  border-radius: 10px;
+  box-shadow: 0 8px 28px #000a;
+}
+.card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 190px;
+  max-width: 260px;
+  padding-top: 24px;
+}
+.card-info .tip-price {
+  margin-top: 10px;
+  font-size: 16px;
+}
+.dialog-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+  border-radius: 50%;
 }

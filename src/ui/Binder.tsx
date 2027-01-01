@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   clearSlot,
   pageLabel,
@@ -9,7 +9,6 @@ import {
   swapSlots,
 } from '../core/binder';
 import type { Card, Collection } from '../core/types';
-import { nextZoom } from '../core/zoom';
 import { CardView } from './CardView';
 import { afterDrag } from './drag';
 
@@ -18,31 +17,16 @@ interface Props {
   byId: Map<string, Card>;
   onChange: (c: Collection) => void;
   onHover: (e: React.MouseEvent | null, card: Card) => void;
+  /** A card was clicked: show its details. */
+  onOpen: (card: Card) => void;
 }
 
-export function Binder({ collection, byId, onChange, onHover }: Props) {
+export function Binder({ collection, byId, onChange, onHover, onOpen }: Props) {
   const [requested, setSpread] = useState(0);
-  const [zoom, setZoom] = useState(1);
   const [over, setOver] = useState<number | null>(null);
-  const scroller = useRef<HTMLDivElement>(null);
   const total = spreadCount(collection.pages);
   const spread = Math.min(requested, total - 1); // the page count can shrink under us
   const per = pocketsPerSide(collection);
-
-  // Wheel zooms the binder. React registers wheel listeners as passive, so attach it by hand.
-  useEffect(() => {
-    const el = scroller.current;
-    if (!el) return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      setZoom((z) => nextZoom(z, e.deltaY));
-    };
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
-  }, []);
-
-  // Drag the background to pan when zoomed in.
-  const pan = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
 
   const drop = (e: React.DragEvent, index: number) => {
     e.preventDefault();
@@ -92,6 +76,10 @@ export function Binder({ collection, byId, onChange, onHover }: Props) {
                     card={card}
                     draggable
                     onHover={onHover}
+                    onClick={() => {
+                      onHover(null, card);
+                      onOpen(card);
+                    }}
                     onDragStart={(e) => {
                       e.dataTransfer.setData('text/slot', String(index));
                       e.dataTransfer.effectAllowed = 'move';
@@ -118,7 +106,6 @@ export function Binder({ collection, byId, onChange, onHover }: Props) {
         {
           '--cols': collection.cols,
           '--rows': collection.rows,
-          '--zoom': zoom,
         } as React.CSSProperties
       }
     >
@@ -130,24 +117,7 @@ export function Binder({ collection, byId, onChange, onHover }: Props) {
       >
         ‹
       </button>
-      <div
-        className="binder-scroll"
-        ref={scroller}
-        onPointerDown={(e) => {
-          const el = scroller.current;
-          if (el && (e.target === el || e.target === el.firstElementChild)) {
-            pan.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop };
-          }
-        }}
-        onPointerMove={(e) => {
-          const el = scroller.current;
-          if (!pan.current || !el) return;
-          el.scrollLeft = pan.current.left - (e.clientX - pan.current.x);
-          el.scrollTop = pan.current.top - (e.clientY - pan.current.y);
-        }}
-        onPointerUp={() => (pan.current = null)}
-        onPointerLeave={() => (pan.current = null)}
-      >
+      <div className="binder-scroll">
         <div className="spread">
           {renderPage(left, 'left')}
           {renderPage(right, 'right')}
@@ -163,13 +133,6 @@ export function Binder({ collection, byId, onChange, onHover }: Props) {
       </button>
       <div className="page-badge" aria-live="polite">
         {pageLabel(spread, collection.pages)}
-      </div>
-      <div
-        className="zoom-badge"
-        onDoubleClick={() => setZoom(1)}
-        title="Scroll to zoom, double-click to reset"
-      >
-        {Math.round(zoom * 100)}%
       </div>
     </div>
   );

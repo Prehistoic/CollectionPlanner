@@ -5,12 +5,13 @@ interface Props {
   card: Card;
   draggable?: boolean;
   onDragStart?: DragEventHandler;
+  onClick?: MouseEventHandler;
   onContextMenu?: MouseEventHandler;
   onHover?: (e: React.MouseEvent | null, card: Card) => void;
 }
 
 /** A whole card picture; falls back to the official site's picture when the database's fails. */
-export function CardView({ card, draggable, onDragStart, onContextMenu, onHover }: Props) {
+export function CardView({ card, draggable, onDragStart, onClick, onContextMenu, onHover }: Props) {
   const [failed, setFailed] = useState(false);
   const src = failed && card.sourceImage ? card.sourceImage : card.image;
   return (
@@ -21,6 +22,7 @@ export function CardView({ card, draggable, onDragStart, onContextMenu, onHover 
         onHover?.(null, card);
         onDragStart?.(e);
       }}
+      onClick={onClick}
       onContextMenu={onContextMenu}
       onMouseEnter={(e) => onHover?.(e, card)}
       onMouseMove={(e) => onHover?.(e, card)}

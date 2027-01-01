@@ -4,7 +4,7 @@ Desktop app (Tauri 2 + React) to plan a One Piece TCG collection in a binder.
 
 - First screen: choose the game (One Piece Card Game for now; more can be added as modules in `src/games/`).
 - Then pick a collection or create one (name, pockets per side, number of pages). Pages are double-sided, so 20 pages are 40 sides of pockets. The pockets per side are fixed after creation; the number of pages can be changed in the planner.
-- Planner: binder on the left (open-book view, mouse wheel zooms, side buttons turn pages), search on the right.
+- Planner: binder on the left (open-book view, side buttons turn pages, click a card for its details), search on the right.
 - Search lists every print of a card, ungrouped (all artworks, EN / JP / CN / FR), with set, type, rarity, art (standard / alt art / reprint) and colour filters; rarity + alt art finds, for example, only the alternate arts of rares. Nothing shows until you type or pick a filter. Drag cards into the binder; drag a binder card onto the search panel (or right-click it) to remove it.
 - Hover a card: name, set, rarity, language and the TCGplayer lowest listing price.
 - Export a collection to CSV. Collections are saved with the Save button (Ctrl+S) as JSON files in the app data folder.

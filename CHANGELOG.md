@@ -6,10 +6,11 @@
 - The collections of a game use the same tile layout as the game selection screen.
 - Game selection screen (One Piece Card Game for now).
 - Collections: create several binders (pockets per side chosen at creation, number of pages editable later). Pages are double-sided: 20 pages are 40 sides of pockets.
-- Binder shown like an open book: it opens on the front of the first page alone on the right, then each spread shows the back of a page next to the front of the next one, and it ends on the back of the last page alone on the left. A grey placeholder stands for the inside of the covers. The binder fits the window; the mouse wheel zooms.
+- Binder shown like an open book: it opens on the front of the first page alone on the right, then each spread shows the back of a page next to the front of the next one, and it ends on the back of the last page alone on the left. A grey placeholder stands for the inside of the covers. The binder fits the window.
 - Save your collection with the Save button (or Ctrl+S); leaving with unsaved changes asks for confirmation.
 - The open page sides and the page count are shown at the bottom of the binder; the number of pages is changed with the − and + buttons.
 - Search: every print of a card (all artworks; EN, JP, CN and FR), with set, type, rarity, art (standard, alternate art, reprint) and colour filters. Nothing is listed until you type or pick a filter.
+- Click a card in the binder for a larger picture and its details (closed by the × button, Escape or a click outside).
 - Hover a card: name, set, rarity, language and the TCGplayer lowest listing price (English cards only: TCGplayer does not sell the Japanese or Chinese ones).
 - Export a collection to CSV (with the page, side, row and column of each card).
 - Custom window bar with minimize, maximize and close.

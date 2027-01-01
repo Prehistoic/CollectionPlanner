@@ -8,11 +8,12 @@ import {
   totalValue,
 } from '../core/binder';
 import { collectionToCsv } from '../core/csv';
-import type { Collection } from '../core/types';
+import type { Card, Collection } from '../core/types';
 import type { ReadyCatalog } from '../data/catalog';
 import type { Game } from '../games/types';
 import { listCollections, saveCollection } from '../storage/collections';
 import { Binder } from './Binder';
+import { CardDialog } from './CardDialog';
 import { confirmAction } from './dialog';
 import { safeFileName, saveTextFile } from './exportFile';
 import { Search } from './Search';
@@ -32,6 +33,7 @@ export function Planner({
   const [collection, setCollection] = useState<Collection | null>(null);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
+  const [detail, setDetail] = useState<Card | null>(null);
   const { onHover, element } = useCardTooltip(catalog.prices);
 
   useEffect(() => {
@@ -169,7 +171,13 @@ export function Planner({
         </div>
       </header>
       <div className="planner">
-        <Binder collection={collection} byId={catalog.byId} onChange={change} onHover={onHover} />
+        <Binder
+          collection={collection}
+          byId={catalog.byId}
+          onChange={change}
+          onHover={onHover}
+          onOpen={setDetail}
+        />
         <Search
           game={game}
           index={catalog.index}
@@ -179,6 +187,13 @@ export function Planner({
         />
       </div>
       {element}
+      {detail && (
+        <CardDialog
+          card={detail}
+          price={catalog.prices[detail.id]}
+          onClose={() => setDetail(null)}
+        />
+      )}
     </div>
   );
 }
