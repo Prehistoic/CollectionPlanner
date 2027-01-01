@@ -57,13 +57,16 @@ async function getJson(url: string): Promise<unknown> {
 }
 
 /** Downloads the whole catalogue, a page of 100 cards at a time. */
-export async function fetchCards(onProgress?: (done: number, total: number) => void): Promise<Card[]> {
+export async function fetchCards(
+  onProgress?: (done: number, total: number) => void,
+): Promise<Card[]> {
   const first = (await getJson(`${API}?limit=${PAGE_SIZE}&page=1`)) as {
     data?: unknown[];
     meta?: { total?: number };
   };
   const total = first.meta?.total;
-  if (!Array.isArray(first.data) || typeof total !== 'number') throw new Error('Unexpected card data');
+  if (!Array.isArray(first.data) || typeof total !== 'number')
+    throw new Error('Unexpected card data');
   const pages = Math.min(Math.ceil(total / PAGE_SIZE), MAX_PAGES);
   const results: unknown[][] = [first.data];
   let next = 2;
@@ -71,14 +74,19 @@ export async function fetchCards(onProgress?: (done: number, total: number) => v
   const worker = async () => {
     while (next <= pages) {
       const page = next++;
-      const body = (await getJson(`${API}?limit=${PAGE_SIZE}&page=${page}`)) as { data?: unknown[] };
+      const body = (await getJson(`${API}?limit=${PAGE_SIZE}&page=${page}`)) as {
+        data?: unknown[];
+      };
       if (!Array.isArray(body.data)) throw new Error(`Unexpected card data on page ${page}`);
       results[page - 1] = body.data;
       onProgress?.(results.filter(Boolean).length, pages);
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-  return results.flat().map(toCard).filter((c): c is Card => c !== undefined);
+  return results
+    .flat()
+    .map(toCard)
+    .filter((c): c is Card => c !== undefined);
 }
 
 /** Lowest TCGplayer listing per print id from one optcgapi list. */
@@ -90,7 +98,8 @@ export function toPrices(lists: unknown[]): Prices {
       if (!isRecord(item)) continue;
       const id = str(item.card_image_id);
       const price = item.inventory_price;
-      if (id && typeof price === 'number' && Number.isFinite(price) && price >= 0) prices[id] = price;
+      if (id && typeof price === 'number' && Number.isFinite(price) && price >= 0)
+        prices[id] = price;
     }
   }
   return prices;

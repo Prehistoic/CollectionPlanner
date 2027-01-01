@@ -37,7 +37,13 @@ async function writeCache<T>(path: string, data: T): Promise<void> {
 export type Catalog =
   | { status: 'loading'; progress: string }
   | { status: 'error'; message: string }
-  | { status: 'ready'; index: SearchIndex; byId: Map<string, Card>; prices: Prices; pricesError?: string };
+  | {
+      status: 'ready';
+      index: SearchIndex;
+      byId: Map<string, Card>;
+      prices: Prices;
+      pricesError?: string;
+    };
 
 /** Loads the cards and prices (from the local cache when fresh enough) once at startup. */
 export function useCatalog(): Catalog {
