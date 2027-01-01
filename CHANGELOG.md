@@ -2,6 +2,7 @@
 
 ## 0.1.1 - 2027-01-01
 
+- Leaving a collection with unsaved changes now asks to Cancel or Discard changes, as in AlmanaTCG.
 - About dialog in the top bar of the games screen: version, repository and a button to check for updates (replaces the link at the bottom of the screen).
 - Faster: hovering a card no longer re-renders the search results, and the catalogue and collections load faster.
 - The card download retries network errors and stops cleanly after a failure.

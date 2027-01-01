@@ -95,9 +95,6 @@ export const dialogs = {
       [{ label: 'OK', value: undefined, variant: 'primary' }],
       undefined,
     ),
-  /** A question with several answers (the last is the main one); `null` when dismissed. */
-  choose: <T,>(opts: { title: string; message: string; choices: Choice<T>[] }) =>
-    ask<T | null>(opts.title, opts.message, opts.choices, null),
 };
 
 /** Asks to confirm a destructive action (the confirm button is red). */
