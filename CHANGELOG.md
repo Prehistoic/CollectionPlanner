@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 - 2027-01-01
 
 - First desktop version.
 - The collections of a game use the same tile layout as the game selection screen.
