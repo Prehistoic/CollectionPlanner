@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import {
   POCKET_LAYOUTS,
   MAX_PAGES,
@@ -97,52 +97,43 @@ function Tile({
   const coverId = coverCardId(c);
   const cover = coverId ? catalog.byId.get(coverId) : undefined;
   const { total } = totalValue(c, catalog.prices);
+  const shade = 'linear-gradient(to top, #000e 0%, #0008 40%, #0000 70%)';
   return (
     <div
-      className="tile"
-      tabIndex={0}
+      className="game-tile collection-tile"
       role="button"
+      tabIndex={0}
       aria-label={`Open ${c.name}`}
+      style={
+        {
+          '--tile-image': cover
+            ? `${shade}, url(${cover.image})`
+            : `${shade}, linear-gradient(#262c3a, #12151b)`,
+        } as CSSProperties
+      }
       onClick={onOpen}
       onKeyDown={(e) => e.key === 'Enter' && onOpen()}
     >
-      <div
-        className="cover"
-        style={
-          cover
-            ? {
-                backgroundImage: `url(${cover.image})`,
-              }
-            : undefined
-        }
-      />
-      <div className="body">
-        <b>{c.name}</b>
-        <div className="muted">
-          {filledCount(c)}/{c.slots.length} cards · {c.pages} pages · {c.cols * c.rows} pockets
-        </div>
-        <div className="row">
-          <span className="muted">≈ {money(total)}</span>
-          <div className="grow" />
-          <button
-            className="danger"
-            onClick={async (e) => {
-              e.stopPropagation();
-              if (
-                await confirmAction(
-                  'Delete collection',
-                  `Delete "${c.name}"? This cannot be undone.`,
-                )
-              ) {
-                await deleteCollection(c.id);
-                onChanged();
-              }
-            }}
-          >
-            Delete
-          </button>
-        </div>
-      </div>
+      <button
+        className="tile-delete danger"
+        aria-label={`Delete ${c.name}`}
+        onClick={async (e) => {
+          e.stopPropagation();
+          if (
+            await confirmAction('Delete collection', `Delete "${c.name}"? This cannot be undone.`)
+          ) {
+            await deleteCollection(c.id);
+            onChanged();
+          }
+        }}
+      >
+        Delete
+      </button>
+      <h2>{c.name}</h2>
+      <span className="tile-info">
+        {filledCount(c)}/{c.slots.length} cards · {c.pages} pages · {c.cols * c.rows} pockets · ≈{' '}
+        {money(total)}
+      </span>
     </div>
   );
 }
@@ -170,20 +161,40 @@ export function Collections({
     <div className="screen">
       <header className="topbar">
         <button onClick={onBack}>← Games</button>
-        <h1>{game.name} · Collections</h1>
+        <b>{game.name}</b>
         <div className="grow" />
         {catalog.pricesError && <span className="muted">{catalog.pricesError}</span>}
-        <button className="primary" onClick={() => setCreating(true)}>
-          + New collection
-        </button>
       </header>
-      <main className="tile-grid">
-        {error && <p className="bad">{error}</p>}
-        {list?.map((c) => (
-          <Tile key={c.id} c={c} catalog={catalog} onOpen={() => onOpen(c.id)} onChanged={reload} />
-        ))}
-        {list?.length === 0 && <p className="muted">No collection yet. Create your first one.</p>}
-      </main>
+      <div className="content-scroll">
+        <div className="page">
+          <h1 style={{ marginBottom: 6 }}>Collections</h1>
+          <p className="muted" style={{ marginBottom: 24 }}>
+            Open a binder to keep planning it, or start a new one.
+          </p>
+          {error && <p className="bad">{error}</p>}
+          <div className="tiles">
+            <div
+              className="game-tile new-tile"
+              role="button"
+              tabIndex={0}
+              onClick={() => setCreating(true)}
+              onKeyDown={(e) => e.key === 'Enter' && setCreating(true)}
+            >
+              <span className="plus">+</span>
+              <h2>New collection</h2>
+            </div>
+            {list?.map((c) => (
+              <Tile
+                key={c.id}
+                c={c}
+                catalog={catalog}
+                onOpen={() => onOpen(c.id)}
+                onChanged={reload}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
       {creating && (
         <NewCollectionDialog
           game={game.id}
