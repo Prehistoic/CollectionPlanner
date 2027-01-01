@@ -34,7 +34,7 @@ export function browserStore(storage: Storage = localStorage): FileStore {
   };
 }
 
-export async function desktopStore(): Promise<FileStore> {
+async function desktopStore(): Promise<FileStore> {
   const fs = await import('@tauri-apps/plugin-fs');
   const base = { baseDir: fs.BaseDirectory.AppData };
   const ensureDir = async (dir: string) => {
