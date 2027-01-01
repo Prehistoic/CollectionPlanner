@@ -10,13 +10,14 @@ import {
   spreadPages,
   pageLabel,
   resizePages,
+  upgradeCollection,
   cardsLostByResize,
   swapSlots,
   tooltipLines,
   totalValue,
   validateNewCollection,
 } from './binder';
-import type { Card } from './types';
+import type { Card, Collection } from './types';
 
 const card = (id: string): Card => ({
   id,
@@ -36,10 +37,11 @@ const make = () =>
   createCollection({ game: 'onepiece', name: ' Mine ', cols: 3, rows: 3, pages: 4 }, 'id-1', 1000);
 
 describe('createCollection', () => {
-  it('builds an empty binder with pages * pockets slots', () => {
+  it('builds an empty binder with a front and a back of pockets for every page', () => {
     const c = make();
     expect(c.name).toBe('Mine');
-    expect(c.slots).toHaveLength(36);
+    expect(c.pages).toBe(4);
+    expect(c.slots).toHaveLength(4 * 2 * 9);
     expect(filledCount(c)).toBe(0);
   });
   it('rejects invalid settings', () => {
@@ -91,45 +93,67 @@ describe('value', () => {
 });
 
 describe('spreads', () => {
-  it('shows the first page alone on the right, then two pages side by side', () => {
-    expect(spreadCount(5)).toBe(3);
-    expect(spreadPages(0, 5)).toEqual([null, 0]);
-    expect(spreadPages(1, 5)).toEqual([1, 2]);
-    expect(spreadPages(2, 5)).toEqual([3, 4]);
+  it('opens on the front of the first page alone on the right', () => {
+    expect(spreadPages(0, 3)).toEqual([null, 0]);
   });
-  it('labels the open pages and the page count', () => {
-    expect(pageLabel(0, 20)).toBe('Page 1 of 20');
-    expect(pageLabel(1, 20)).toBe('Pages 2–3 of 20');
-    expect(pageLabel(10, 20)).toBe('Page 20 of 20');
-    expect(pageLabel(2, 5)).toBe('Pages 4–5 of 5');
+  it('then shows the back of a page next to the front of the next one', () => {
+    expect(spreadPages(1, 3)).toEqual([1, 2]);
+    expect(spreadPages(2, 3)).toEqual([3, 4]);
   });
-  it('shows the last page alone on the left when the page count is even', () => {
-    expect(spreadCount(4)).toBe(3);
-    expect(spreadPages(2, 4)).toEqual([3, null]);
-    expect(spreadPages(0, 1)).toEqual([null, 0]);
+  it('ends with the back of the last page alone on the left, whatever the page count', () => {
+    expect(spreadPages(3, 3)).toEqual([5, null]);
+    expect(spreadPages(1, 1)).toEqual([1, null]);
+    expect(spreadCount(1)).toBe(2);
+    expect(spreadCount(20)).toBe(21);
+  });
+  it('names the page sides showing, and the page count', () => {
+    expect(pageLabel(0, 20)).toBe('Page 1 front — 20 pages');
+    expect(pageLabel(1, 20)).toBe('Page 1 back · Page 2 front — 20 pages');
+    expect(pageLabel(20, 20)).toBe('Page 20 back — 20 pages');
+    expect(pageLabel(0, 1)).toBe('Page 1 front — 1 page');
   });
 });
 
 describe('resizePages', () => {
   it('adds empty pages at the end and keeps the cards', () => {
-    const c = placeCard(make(), 35, 'A');
+    const c = placeCard(make(), 71, 'A'); // back of the last page
     const bigger = resizePages(c, 6);
-    expect(bigger.slots).toHaveLength(54);
-    expect(bigger.slots[35]).toEqual({ cardId: 'A' });
+    expect(bigger.pages).toBe(6);
+    expect(bigger.slots).toHaveLength(6 * 2 * 9);
+    expect(bigger.slots[71]).toEqual({ cardId: 'A' });
     expect(cardsLostByResize(c, 6)).toBe(0);
   });
-  it('removes the last pages and reports the cards lost', () => {
-    const c = placeCard(placeCard(make(), 0, 'A'), 35, 'B');
-    expect(cardsLostByResize(c, 3)).toBe(1);
-    const smaller = resizePages(c, 3);
-    expect(smaller.slots).toHaveLength(27);
-    expect(smaller.slots[0]).toEqual({ cardId: 'A' });
+  it('removes the last pages, both sides, and reports the cards lost', () => {
+    const c = placeCard(placeCard(placeCard(make(), 0, 'A'), 35, 'B'), 36, 'C');
+    // 2 pages keep 36 slots: the card in slot 36 (front of page 3) goes, slot 35 stays
+    expect(cardsLostByResize(c, 2)).toBe(1);
+    const smaller = resizePages(c, 2);
+    expect(smaller.slots).toHaveLength(2 * 2 * 9);
+    expect(smaller.slots[35]).toEqual({ cardId: 'B' });
   });
   it('ignores invalid page counts', () => {
     const c = make();
     expect(resizePages(c, 0)).toBe(c);
     expect(resizePages(c, 2.5)).toBe(c);
     expect(resizePages(c, 4)).toBe(c);
+  });
+});
+
+describe('upgradeCollection', () => {
+  const old = { ...make(), pages: 5, slots: new Array(45).fill(null) }; // 5 sides of 9, single-sided format
+  it('turns sides counted as pages into double-sided pages, keeping the cards in place', () => {
+    const withCard = { ...old, slots: old.slots.map((s, i) => (i === 44 ? { cardId: 'A' } : s)) };
+    const up = upgradeCollection(withCard) as Collection;
+    expect(up.pages).toBe(3); // 5 sides -> 3 pages
+    expect(up.slots).toHaveLength(3 * 2 * 9);
+    expect(up.slots[44]).toEqual({ cardId: 'A' });
+    expect(isCollection(up)).toBe(true);
+  });
+  it('leaves a current collection and other values alone', () => {
+    const c = make();
+    expect(upgradeCollection(c)).toBe(c);
+    expect(upgradeCollection(null)).toBeNull();
+    expect(upgradeCollection({ cols: 3 })).toEqual({ cols: 3 });
   });
 });
 

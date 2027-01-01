@@ -147,7 +147,7 @@ export function Planner({
           >
             +
           </button>
-          <span className="muted">· {collection.cols * collection.rows} pockets per page</span>
+          <span className="muted">· {collection.cols * collection.rows} pockets per side</span>
         </div>
         <div
           className="group"

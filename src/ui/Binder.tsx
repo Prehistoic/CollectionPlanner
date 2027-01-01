@@ -3,7 +3,7 @@ import {
   clearSlot,
   pageLabel,
   placeCard,
-  pocketsPerPage,
+  pocketsPerSide,
   spreadCount,
   spreadPages,
   swapSlots,
@@ -27,7 +27,7 @@ export function Binder({ collection, byId, onChange, onHover }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const total = spreadCount(collection.pages);
   const spread = Math.min(requested, total - 1); // the page count can shrink under us
-  const per = pocketsPerPage(collection);
+  const per = pocketsPerSide(collection);
 
   // Wheel zooms the binder. React registers wheel listeners as passive, so attach it by hand.
   useEffect(() => {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import {
   POCKET_LAYOUTS,
+  SIDES,
   MAX_PAGES,
   coverCardId,
   createCollection,
@@ -46,7 +47,7 @@ function NewCollectionDialog({
           <input autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
         </label>
         <label>
-          Pockets per page
+          Pockets per side
           <select value={layout} onChange={(e) => setLayout(e.target.value)}>
             {POCKET_LAYOUTS.map((l) => (
               <option key={`${l.cols}x${l.rows}`} value={`${l.cols}x${l.rows}`}>
@@ -66,8 +67,10 @@ function NewCollectionDialog({
           />
         </label>
         <p className="muted">
-          {Number.isInteger(pages) && pages > 0 ? `${cols * rows * pages} pockets in total. ` : ''}
-          The number of pockets per page cannot be changed afterwards; the number of pages can.
+          {Number.isInteger(pages) && pages > 0
+            ? `${cols * rows * pages * SIDES} pockets in total (a page has a front and a back). `
+            : ''}
+          The pockets per side cannot be changed afterwards; the number of pages can.
         </p>
         <div className="row">
           <div className="grow" />
@@ -131,8 +134,8 @@ function Tile({
       </button>
       <h2>{c.name}</h2>
       <span className="tile-info">
-        {filledCount(c)}/{c.slots.length} cards · {c.pages} pages · {c.cols * c.rows} pockets · ≈{' '}
-        {money(total)}
+        {filledCount(c)}/{c.slots.length} cards · {c.pages} pages · {c.cols * c.rows} pockets per
+        side · ≈ {money(total)}
       </span>
     </div>
   );

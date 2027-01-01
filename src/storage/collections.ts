@@ -1,4 +1,4 @@
-import { isCollection } from '../core/binder';
+import { isCollection, upgradeCollection } from '../core/binder';
 import type { Collection } from '../core/types';
 import { getStore } from './files';
 
@@ -24,8 +24,9 @@ export async function listCollections(game: string): Promise<Collection[]> {
         typeof parsed === 'object' && parsed !== null && !('game' in parsed)
           ? { ...parsed, game: 'onepiece' }
           : parsed;
-      if (isCollection(withGame)) {
-        if (withGame.game === game) out.push(withGame);
+      const upgraded = upgradeCollection(withGame);
+      if (isCollection(upgraded)) {
+        if (upgraded.game === game) out.push(upgraded);
       } else console.warn(`Ignoring ${name}: not a collection`);
     } catch (e) {
       console.warn(`Ignoring ${name}:`, e);

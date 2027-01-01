@@ -17,7 +17,15 @@ export const POCKET_LAYOUTS: PocketLayout[] = [
 
 export const MAX_PAGES = 500;
 
-export const pocketsPerPage = (c: Pick<Collection, 'cols' | 'rows'>): number => c.cols * c.rows;
+/** A page of a binder is double-sided. */
+export const SIDES = 2;
+
+/** Pockets on one side of a page. */
+export const pocketsPerSide = (c: Pick<Collection, 'cols' | 'rows'>): number => c.cols * c.rows;
+
+/** Pockets of a whole page: its front and its back. */
+export const pocketsPerPage = (c: Pick<Collection, 'cols' | 'rows'>): number =>
+  2 * pocketsPerSide(c);
 
 export interface NewCollectionInput extends PocketLayout {
   game: string;
@@ -49,7 +57,7 @@ export function createCollection(
     cols: input.cols,
     rows: input.rows,
     pages: input.pages,
-    slots: new Array<null>(input.cols * input.rows * input.pages).fill(null),
+    slots: new Array<null>(input.cols * input.rows * input.pages * SIDES).fill(null),
     createdAt: now,
     updatedAt: now,
   };
@@ -100,30 +108,35 @@ export function totalValue(c: Collection, prices: Prices): { total: number; unpr
 }
 
 /**
- * The two sides of an open binder. The first page sits alone on the right (the left side is the
- * inside of the cover) and, when the page count is even, the last page sits alone on the left.
- * A side with no page is `null`.
+ * The two sides of an open binder, as indexes of sides (front of page 1 = 0, back of page 1 = 1,
+ * front of page 2 = 2…). The cover opens on the front of page 1, alone on the right; the last
+ * spread has the back of the last page alone on the left. A side that does not exist is `null`.
  */
 export function spreadPages(spread: number, pages: number): [number | null, number | null] {
-  const side = (p: number) => (p >= 0 && p < pages ? p : null);
+  const sides = pages * SIDES;
+  const side = (s: number) => (s >= 0 && s < sides ? s : null);
   return [side(spread * 2 - 1), side(spread * 2)];
 }
 
-/** Where the open binder is: "Pages 2–3 of 20", "Page 1 of 20". */
-export function pageLabel(spread: number, pages: number): string {
-  const shown = spreadPages(spread, pages).filter((p): p is number => p !== null);
-  const range = shown.length > 1 ? `Pages ${shown[0] + 1}–${shown[1] + 1}` : `Page ${shown[0] + 1}`;
-  return `${range} of ${pages}`;
-}
+/** Every page is seen on two spreads (front, then back) and the cover adds one: pages + 1. */
+export const spreadCount = (pages: number): number => pages + 1;
 
-export const spreadCount = (pages: number): number => Math.floor(pages / 2) + 1;
+/** "Page 3 back · Page 4 front — 20 pages": the page sides showing, and the number of pages. */
+export function pageLabel(spread: number, pages: number): string {
+  const name = (side: number) =>
+    `Page ${Math.floor(side / SIDES) + 1} ${side % SIDES ? 'back' : 'front'}`;
+  const shown = spreadPages(spread, pages)
+    .filter((s): s is number => s !== null)
+    .map(name);
+  return `${shown.join(' · ')} — ${pages} ${pages > 1 ? 'pages' : 'page'}`;
+}
 
 /** Number of cards that would be removed by changing the number of pages. */
 export function cardsLostByResize(c: Collection, pages: number): number {
   return c.slots.slice(pages * pocketsPerPage(c)).filter(Boolean).length;
 }
 
-/** Adds empty pages at the end, or removes pages from the end (and the cards on them). */
+/** Adds empty pages at the end, or removes pages from the end (and the cards on both sides). */
 export function resizePages(c: Collection, pages: number): Collection {
   if (!Number.isInteger(pages) || pages < 1 || pages > MAX_PAGES || pages === c.pages) return c;
   const length = pages * pocketsPerPage(c);
@@ -135,6 +148,29 @@ export function resizePages(c: Collection, pages: number): Collection {
 /** The first card of the binder, used as the cover of its tile. */
 export function coverCardId(c: Collection): string | undefined {
   return c.slots.find((s) => s !== null)?.cardId;
+}
+
+/**
+ * Collections saved before pages were double-sided counted sides as pages (`pages * cols * rows`
+ * slots). Turns them into the current format: the cards keep their place and the page count is
+ * rounded up to whole pages. Anything else is returned unchanged.
+ */
+export function upgradeCollection(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null) return value;
+  const v = value as Record<string, unknown>;
+  const { cols, rows, pages, slots } = v;
+  if (
+    !Number.isInteger(cols) ||
+    !Number.isInteger(rows) ||
+    !Number.isInteger(pages) ||
+    !Array.isArray(slots) ||
+    slots.length !== (cols as number) * (rows as number) * (pages as number)
+  )
+    return value;
+  const newPages = Math.ceil((pages as number) / SIDES);
+  const padded = slots.slice();
+  while (padded.length < newPages * SIDES * (cols as number) * (rows as number)) padded.push(null);
+  return { ...v, pages: newPages, slots: padded };
 }
 
 export function isCollection(value: unknown): value is Collection {
@@ -149,7 +185,7 @@ export function isCollection(value: unknown): value is Collection {
     int(v.rows) &&
     int(v.pages) &&
     Array.isArray(v.slots) &&
-    v.slots.length === (v.cols as number) * (v.rows as number) * (v.pages as number) &&
+    v.slots.length === (v.cols as number) * (v.rows as number) * (v.pages as number) * SIDES &&
     v.slots.every((s) => s === null || (typeof s === 'object' && typeof s.cardId === 'string')) &&
     typeof v.createdAt === 'number' &&
     typeof v.updatedAt === 'number'

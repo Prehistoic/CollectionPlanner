@@ -41,8 +41,12 @@ export interface Collection {
   name: string;
   cols: number;
   rows: number;
+  /** Number of pages. A page is double-sided: a front and a back, each with `cols * rows` pockets. */
   pages: number;
-  /** Flat list of `pages * cols * rows` slots, page after page, row after row. */
+  /**
+   * `pages * 2 * cols * rows` slots, side after side (front of page 1, back of page 1, front of
+   * page 2…), each side row after row.
+   */
   slots: (Slot | null)[];
   createdAt: number;
   updatedAt: number;
