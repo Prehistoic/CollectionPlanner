@@ -1,0 +1,38 @@
+export type Language = 'EN' | 'JP' | 'CN' | 'FR';
+
+/** One print of a card: a card number, an artwork and a language. */
+export interface Card {
+  /** Unique id of the print, e.g. `OP01-077_p1`. */
+  id: string;
+  /** Card number, e.g. `OP01-077`. */
+  code: string;
+  name: string;
+  /** Set code, e.g. `OP-01`. */
+  set: string;
+  rarity: string;
+  language: string;
+  type: string;
+  /** Path of the picture on the card database site. */
+  image: string;
+  /** Picture on the official site, used when `image` cannot be loaded. */
+  sourceImage: string | null;
+}
+
+/** Lowest TCGplayer listing in USD, by print id. */
+export type Prices = Record<string, number>;
+
+export interface Slot {
+  cardId: string;
+}
+
+export interface Collection {
+  id: string;
+  name: string;
+  cols: number;
+  rows: number;
+  pages: number;
+  /** Flat list of `pages * cols * rows` slots, page after page, row after row. */
+  slots: (Slot | null)[];
+  createdAt: number;
+  updatedAt: number;
+}
