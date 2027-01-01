@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 - 2027-01-01
 
 - About dialog in the top bar of the games screen: version, repository and a button to check for updates (replaces the link at the bottom of the screen).
 - Faster: hovering a card no longer re-renders the search results, and the catalogue and collections load faster.
