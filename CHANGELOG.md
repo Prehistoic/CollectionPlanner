@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- DON!! cards (standard, promo, alternate; EN, JP and CN) can be searched and placed in the binder, with a new DON type filter. The card data is downloaded again once.
+
 ## 0.1.0 - 2027-01-01
 
 - First desktop version.
