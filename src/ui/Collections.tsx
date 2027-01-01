@@ -14,7 +14,7 @@ import type { Collection } from '../core/types';
 import type { ReadyCatalog } from '../data/catalog';
 import type { Game } from '../games/types';
 import { deleteCollection, listCollections, newId, saveCollection } from '../storage/collections';
-import { confirmAction } from './dialog';
+import { confirmDanger, Modal } from './dialog';
 
 function NewCollectionDialog({
   game,
@@ -32,22 +32,20 @@ function NewCollectionDialog({
   const problem = validateNewCollection({ game, name, cols, rows, pages });
 
   return (
-    <div className="overlay" onMouseDown={onCancel}>
+    <Modal title="New collection" onClose={onCancel}>
       <form
-        className="dialog"
-        onMouseDown={(e) => e.stopPropagation()}
+        className="modal-form"
         onSubmit={(e) => {
           e.preventDefault();
           if (!problem) onCreate(createCollection({ game, name, cols, rows, pages }, newId()));
         }}
       >
-        <h2>New collection</h2>
-        <label>
-          Name
+        <label className="field">
+          <span>Name</span>
           <input autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
         </label>
-        <label>
-          Pockets per side
+        <label className="field">
+          <span>Pockets per side</span>
           <select value={layout} onChange={(e) => setLayout(e.target.value)}>
             {POCKET_LAYOUTS.map((l) => (
               <option key={`${l.cols}x${l.rows}`} value={`${l.cols}x${l.rows}`}>
@@ -56,8 +54,8 @@ function NewCollectionDialog({
             ))}
           </select>
         </label>
-        <label>
-          Number of pages
+        <label className="field">
+          <span>Number of pages</span>
           <input
             type="number"
             min={1}
@@ -66,14 +64,13 @@ function NewCollectionDialog({
             onChange={(e) => setPages(e.target.valueAsNumber)}
           />
         </label>
-        <p className="muted">
+        <p className="modal-message">
           {Number.isInteger(pages) && pages > 0
             ? `${cols * rows * pages * SIDES} pockets in total (a page has a front and a back). `
             : ''}
           The pockets per side cannot be changed afterwards; the number of pages can.
         </p>
-        <div className="row">
-          <div className="grow" />
+        <div className="modal-actions">
           <button type="button" onClick={onCancel}>
             Cancel
           </button>
@@ -82,7 +79,7 @@ function NewCollectionDialog({
           </button>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 }
 
@@ -123,7 +120,11 @@ function Tile({
         onClick={async (e) => {
           e.stopPropagation();
           if (
-            await confirmAction('Delete collection', `Delete "${c.name}"? This cannot be undone.`)
+            await confirmDanger(
+              'Delete collection',
+              `Delete "${c.name}"? This cannot be undone.`,
+              'Delete',
+            )
           ) {
             await deleteCollection(c.id);
             onChanged();

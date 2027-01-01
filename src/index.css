@@ -110,35 +110,6 @@ button.danger:hover {
   border-bottom: 1px solid var(--line);
 }
 
-.overlay {
-  position: fixed;
-  inset: 0;
-  background: #000a;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 20;
-}
-.dialog {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 20px;
-  width: 380px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.dialog label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--muted);
-}
-.dialog p {
-  margin: 0;
-}
-
 .planner {
   flex: 1;
   display: flex;
@@ -595,17 +566,80 @@ button.link {
 }
 
 /* Card details dialog */
-.dialog.card-dialog {
+
+/* Modals (same look as AlmanaTCG's) */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #05070dcc;
+  display: grid;
+  place-items: center;
+}
+.modal {
   position: relative;
-  width: auto;
-  max-width: 92vw;
-  flex-direction: row;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+  display: grid;
+  gap: 12px;
+  box-shadow: 0 20px 60px #000c;
+}
+.modal-title {
+  font-size: 17px;
+  padding-right: 34px;
+}
+.modal-message {
+  margin: 0;
+  color: var(--muted);
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+.modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+.modal-form {
+  display: grid;
+  gap: 12px;
+}
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+  border-radius: 50%;
+}
+.field {
+  display: grid;
+  gap: 3px;
+}
+.field > span {
+  font-size: 11px;
+  color: var(--muted);
+}
+button.danger-fill {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+}
+.card-modal {
+  display: flex;
   align-items: flex-start;
   gap: 20px;
-  padding: 20px;
 }
-.card-dialog img {
-  height: min(78vh, 720px);
+.card-modal img {
+  height: min(72vh, 680px);
   width: auto;
   max-width: 60vw;
   border-radius: 10px;
@@ -615,22 +649,25 @@ button.link {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-width: 190px;
-  max-width: 260px;
-  padding-top: 24px;
+  min-width: 170px;
 }
 .card-info .tip-price {
-  margin-top: 10px;
+  margin-top: 6px;
   font-size: 16px;
 }
-.dialog-close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 30px;
-  height: 30px;
+
+.hub-version {
+  margin-top: 28px;
+  font-size: 12px;
+}
+button.link {
+  background: none;
+  border: none;
   padding: 0;
-  font-size: 20px;
-  line-height: 1;
-  border-radius: 50%;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: inherit;
+}
+button.link:hover {
+  text-decoration: underline;
 }

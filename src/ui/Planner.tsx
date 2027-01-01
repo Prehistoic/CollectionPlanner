@@ -14,7 +14,7 @@ import type { Game } from '../games/types';
 import { listCollections, saveCollection } from '../storage/collections';
 import { Binder } from './Binder';
 import { CardDialog } from './CardDialog';
-import { confirmAction } from './dialog';
+import { confirmDanger, dialogs } from './dialog';
 import { safeFileName, saveTextFile } from './exportFile';
 import { Search } from './Search';
 import { useCardTooltip } from './Tooltip';
@@ -58,16 +58,18 @@ export function Planner({
     setError('');
   };
 
-  const save = useCallback(async () => {
-    if (!collection || !dirty) return;
+  const save = useCallback(async (): Promise<boolean> => {
+    if (!collection || !dirty) return true;
     const toSave = { ...collection, updatedAt: Date.now() };
     try {
       await saveCollection(toSave);
       setCollection(toSave);
       setDirty(false);
       setError('');
+      return true;
     } catch (e) {
       setError(`Save failed: ${e instanceof Error ? e.message : String(e)}`);
+      return false;
     }
   }, [collection, dirty]);
 
@@ -84,11 +86,19 @@ export function Planner({
   }, [save]);
 
   const back = async () => {
-    if (
-      dirty &&
-      !(await confirmAction('Unsaved changes', 'Leave without saving your changes?', 'Leave'))
-    )
-      return;
+    if (dirty) {
+      const choice = await dialogs.choose({
+        title: 'Unsaved changes',
+        message: `"${collection?.name ?? 'This collection'}" has changes that are not saved.`,
+        choices: [
+          { label: 'Cancel', value: 'cancel' },
+          { label: "Don't save", value: 'discard', variant: 'danger' },
+          { label: 'Save', value: 'save', variant: 'primary' },
+        ],
+      });
+      if (choice === null || choice === 'cancel') return;
+      if (choice === 'save' && !(await save())) return; // the error is shown in the top bar
+    }
     onBack();
   };
 
@@ -105,7 +115,7 @@ export function Planner({
     const lost = cardsLostByResize(collection, pages);
     if (
       lost > 0 &&
-      !(await confirmAction(
+      !(await confirmDanger(
         'Remove a page',
         `Going down to ${pages} pages removes ${lost} card${lost > 1 ? 's' : ''} from the binder. Continue?`,
         'Remove',
