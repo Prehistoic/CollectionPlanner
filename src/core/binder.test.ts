@@ -8,6 +8,8 @@ import {
   placeCard,
   spreadCount,
   spreadPages,
+  resizePages,
+  cardsLostByResize,
   swapSlots,
   tooltipLines,
   totalValue,
@@ -15,7 +17,8 @@ import {
 } from './binder';
 import type { Card } from './types';
 
-const make = () => createCollection({ name: ' Mine ', cols: 3, rows: 3, pages: 4 }, 'id-1', 1000);
+const make = () =>
+  createCollection({ game: 'onepiece', name: ' Mine ', cols: 3, rows: 3, pages: 4 }, 'id-1', 1000);
 
 describe('createCollection', () => {
   it('builds an empty binder with pages * pockets slots', () => {
@@ -25,11 +28,21 @@ describe('createCollection', () => {
     expect(filledCount(c)).toBe(0);
   });
   it('rejects invalid settings', () => {
-    expect(validateNewCollection({ name: '', cols: 3, rows: 3, pages: 4 })).toBeDefined();
-    expect(validateNewCollection({ name: 'a', cols: 3, rows: 3, pages: 0 })).toBeDefined();
-    expect(validateNewCollection({ name: 'a', cols: 3, rows: 3, pages: 1.5 })).toBeDefined();
-    expect(validateNewCollection({ name: 'a', cols: 7, rows: 7, pages: 2 })).toBeDefined();
-    expect(() => createCollection({ name: '', cols: 3, rows: 3, pages: 1 }, 'x')).toThrow();
+    expect(
+      validateNewCollection({ game: 'g', name: '', cols: 3, rows: 3, pages: 4 }),
+    ).toBeDefined();
+    expect(
+      validateNewCollection({ game: 'g', name: 'a', cols: 3, rows: 3, pages: 0 }),
+    ).toBeDefined();
+    expect(
+      validateNewCollection({ game: 'g', name: 'a', cols: 3, rows: 3, pages: 1.5 }),
+    ).toBeDefined();
+    expect(
+      validateNewCollection({ game: 'g', name: 'a', cols: 7, rows: 7, pages: 2 }),
+    ).toBeDefined();
+    expect(() =>
+      createCollection({ game: 'g', name: '', cols: 3, rows: 3, pages: 1 }, 'x'),
+    ).toThrow();
   });
 });
 
@@ -63,10 +76,39 @@ describe('value', () => {
 });
 
 describe('spreads', () => {
-  it('shows pages two by two', () => {
+  it('shows the first page alone on the right, then two pages side by side', () => {
     expect(spreadCount(5)).toBe(3);
-    expect(spreadPages(0, 5)).toEqual([0, 1]);
-    expect(spreadPages(2, 5)).toEqual([4]);
+    expect(spreadPages(0, 5)).toEqual([null, 0]);
+    expect(spreadPages(1, 5)).toEqual([1, 2]);
+    expect(spreadPages(2, 5)).toEqual([3, 4]);
+  });
+  it('shows the last page alone on the left when the page count is even', () => {
+    expect(spreadCount(4)).toBe(3);
+    expect(spreadPages(2, 4)).toEqual([3, null]);
+    expect(spreadPages(0, 1)).toEqual([null, 0]);
+  });
+});
+
+describe('resizePages', () => {
+  it('adds empty pages at the end and keeps the cards', () => {
+    const c = placeCard(make(), 35, 'A');
+    const bigger = resizePages(c, 6);
+    expect(bigger.slots).toHaveLength(54);
+    expect(bigger.slots[35]).toEqual({ cardId: 'A' });
+    expect(cardsLostByResize(c, 6)).toBe(0);
+  });
+  it('removes the last pages and reports the cards lost', () => {
+    const c = placeCard(placeCard(make(), 0, 'A'), 35, 'B');
+    expect(cardsLostByResize(c, 3)).toBe(1);
+    const smaller = resizePages(c, 3);
+    expect(smaller.slots).toHaveLength(27);
+    expect(smaller.slots[0]).toEqual({ cardId: 'A' });
+  });
+  it('ignores invalid page counts', () => {
+    const c = make();
+    expect(resizePages(c, 0)).toBe(c);
+    expect(resizePages(c, 2.5)).toBe(c);
+    expect(resizePages(c, 4)).toBe(c);
   });
 });
 
@@ -88,6 +130,7 @@ describe('tooltipLines', () => {
     rarity: 'UC',
     language: 'EN',
     type: 'Character',
+    colors: ['Blue'],
     image: '/x',
     sourceImage: null,
   };

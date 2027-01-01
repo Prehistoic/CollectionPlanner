@@ -20,6 +20,7 @@ export const MAX_PAGES = 500;
 export const pocketsPerPage = (c: Pick<Collection, 'cols' | 'rows'>): number => c.cols * c.rows;
 
 export interface NewCollectionInput extends PocketLayout {
+  game: string;
   name: string;
   pages: number;
 }
@@ -43,6 +44,7 @@ export function createCollection(
   if (problem) throw new Error(problem);
   return {
     id,
+    game: input.game,
     name: input.name.trim(),
     cols: input.cols,
     rows: input.rows,
@@ -94,12 +96,31 @@ export function totalValue(c: Collection, prices: Prices): { total: number; unpr
   return { total, unpriced };
 }
 
-/** The pages shown together: pages are displayed two by two, like an open binder. */
-export function spreadPages(spread: number, pages: number): number[] {
-  return [spread * 2, spread * 2 + 1].filter((p) => p < pages);
+/**
+ * The two sides of an open binder. The first page sits alone on the right (the left side is the
+ * inside of the cover) and, when the page count is even, the last page sits alone on the left.
+ * A side with no page is `null`.
+ */
+export function spreadPages(spread: number, pages: number): [number | null, number | null] {
+  const side = (p: number) => (p >= 0 && p < pages ? p : null);
+  return [side(spread * 2 - 1), side(spread * 2)];
 }
 
-export const spreadCount = (pages: number): number => Math.ceil(pages / 2);
+export const spreadCount = (pages: number): number => Math.floor(pages / 2) + 1;
+
+/** Number of cards that would be removed by changing the number of pages. */
+export function cardsLostByResize(c: Collection, pages: number): number {
+  return c.slots.slice(pages * pocketsPerPage(c)).filter(Boolean).length;
+}
+
+/** Adds empty pages at the end, or removes pages from the end (and the cards on them). */
+export function resizePages(c: Collection, pages: number): Collection {
+  if (!Number.isInteger(pages) || pages < 1 || pages > MAX_PAGES || pages === c.pages) return c;
+  const length = pages * pocketsPerPage(c);
+  const slots = c.slots.slice(0, length);
+  while (slots.length < length) slots.push(null);
+  return { ...c, pages, slots };
+}
 
 /** The first card of the binder, used as the cover of its tile. */
 export function coverCardId(c: Collection): string | undefined {
@@ -112,6 +133,7 @@ export function isCollection(value: unknown): value is Collection {
   const int = (x: unknown) => Number.isInteger(x) && (x as number) > 0;
   return (
     typeof v.id === 'string' &&
+    typeof v.game === 'string' &&
     typeof v.name === 'string' &&
     int(v.cols) &&
     int(v.rows) &&

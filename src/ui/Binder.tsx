@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import {
   clearSlot,
   placeCard,
+  pocketsPerPage,
   spreadCount,
   spreadPages,
   swapSlots,
-  pocketsPerPage,
 } from '../core/binder';
 import type { Card, Collection } from '../core/types';
 import { nextZoom } from '../core/zoom';
@@ -19,11 +19,12 @@ interface Props {
 }
 
 export function Binder({ collection, byId, onChange, onHover }: Props) {
-  const [spread, setSpread] = useState(0);
+  const [requested, setSpread] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [over, setOver] = useState<number | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const total = spreadCount(collection.pages);
+  const spread = Math.min(requested, total - 1); // the page count can shrink under us
   const per = pocketsPerPage(collection);
 
   // Wheel zooms the binder. React registers wheel listeners as passive, so attach it by hand.
@@ -50,13 +51,75 @@ export function Binder({ collection, byId, onChange, onHover }: Props) {
     else if (from !== '') onChange(swapSlots(collection, Number(from), index));
   };
 
-  const pages = spreadPages(spread, collection.pages);
-  const go = (d: number) => setSpread((s) => Math.min(total - 1, Math.max(0, s + d)));
+  const go = (d: number) => setSpread(Math.min(total - 1, Math.max(0, spread + d)));
 
+  const renderPage = (p: number | null, side: 'left' | 'right') => {
+    const cells = Array.from({ length: per }, (_, i) => i);
+    if (p === null)
+      // Not a real page: the inside of the cover, or nothing after the last page.
+      return (
+        <div className="page dummy" key={side}>
+          <div className="page-grid" aria-hidden>
+            {cells.map((i) => (
+              <div key={i} className="slot" />
+            ))}
+          </div>
+          <div className="page-no">&nbsp;</div>
+        </div>
+      );
+    return (
+      <div className="page" key={side}>
+        <div className="page-grid">
+          {cells.map((i) => {
+            const index = p * per + i;
+            const slot = collection.slots[index];
+            const card = slot ? byId.get(slot.cardId) : undefined;
+            return (
+              <div
+                key={index}
+                className={`slot${over === index ? ' over' : ''}`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setOver(index);
+                }}
+                onDragLeave={() => setOver((o) => (o === index ? null : o))}
+                onDrop={(e) => drop(e, index)}
+              >
+                {card && (
+                  <CardView
+                    card={card}
+                    draggable
+                    onHover={onHover}
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData('text/slot', String(index));
+                      e.dataTransfer.effectAllowed = 'move';
+                    }}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      onChange(clearSlot(collection, index));
+                    }}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <div className="page-no">{p + 1}</div>
+      </div>
+    );
+  };
+
+  const [left, right] = spreadPages(spread, collection.pages);
   return (
     <div
       className="binder-box"
-      style={{ '--cols': collection.cols, '--zoom': zoom } as React.CSSProperties}
+      style={
+        {
+          '--cols': collection.cols,
+          '--rows': collection.rows,
+          '--zoom': zoom,
+        } as React.CSSProperties
+      }
     >
       <button
         className="nav"
@@ -85,46 +148,8 @@ export function Binder({ collection, byId, onChange, onHover }: Props) {
         onPointerLeave={() => (pan.current = null)}
       >
         <div className="spread">
-          {pages.map((p) => (
-            <div className="page" key={p}>
-              <div className="page-grid">
-                {Array.from({ length: per }, (_, i) => {
-                  const index = p * per + i;
-                  const slot = collection.slots[index];
-                  const card = slot && byId.get(slot.cardId);
-                  return (
-                    <div
-                      key={index}
-                      className={`slot${over === index ? ' over' : ''}`}
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        setOver(index);
-                      }}
-                      onDragLeave={() => setOver((o) => (o === index ? null : o))}
-                      onDrop={(e) => drop(e, index)}
-                    >
-                      {card && (
-                        <CardView
-                          card={card}
-                          draggable
-                          onHover={onHover}
-                          onDragStart={(e) => {
-                            e.dataTransfer.setData('text/slot', String(index));
-                            e.dataTransfer.effectAllowed = 'move';
-                          }}
-                          onContextMenu={(e) => {
-                            e.preventDefault();
-                            onChange(clearSlot(collection, index));
-                          }}
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="page-no">{p + 1}</div>
-            </div>
-          ))}
+          {renderPage(left, 'left')}
+          {renderPage(right, 'right')}
         </div>
       </div>
       <button
