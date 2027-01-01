@@ -15,29 +15,54 @@ export function compareCards(a: Card, b: Card): number {
 export interface SearchIndex {
   cards: Card[];
   haystacks: string[];
+  /** Distinct set codes, in natural order (OP-01 before OP-10). */
+  sets: string[];
 }
+
+export interface Filters {
+  query: string;
+  languages: string[];
+  /** Empty string = any set / any type. */
+  set: string;
+  type: string;
+  /** A card matches when it has at least one of these colours. */
+  colors: string[];
+}
+
+export const NO_FILTERS: Filters = { query: '', languages: [], set: '', type: '', colors: [] };
+
+/** True when the user has asked for something: a query or at least one filter. */
+export const isActive = (f: Filters): boolean =>
+  f.query.trim() !== '' ||
+  f.languages.length > 0 ||
+  f.set !== '' ||
+  f.type !== '' ||
+  f.colors.length > 0;
+
+const naturalCompare = new Intl.Collator('en', { numeric: true }).compare;
 
 export function buildIndex(cards: Card[]): SearchIndex {
   const sorted = cards.slice().sort(compareCards);
   return {
     cards: sorted,
     haystacks: sorted.map((c) =>
-      `${c.name} ${c.id} ${c.set} ${c.set.replace('-', '')} ${c.rarity} ${c.language} ${c.type}`.toLowerCase(),
+      `${c.name} ${c.id} ${c.set} ${c.set.replace('-', '')} ${c.rarity} ${c.type}`.toLowerCase(),
     ),
+    sets: [...new Set(sorted.map((c) => c.set).filter(Boolean))].sort(naturalCompare),
   };
 }
 
-/**
- * Cards matching every word of the query. An empty query matches nothing: the list is only
- * shown once the user types something.
- */
-export function searchCards(index: SearchIndex, query: string, languages: string[] = []): Card[] {
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!terms.length) return [];
+/** Cards matching the query words and every filter. Nothing is returned until something is asked. */
+export function searchCards(index: SearchIndex, filters: Filters): Card[] {
+  if (!isActive(filters)) return [];
+  const terms = filters.query.toLowerCase().split(/\s+/).filter(Boolean);
   const out: Card[] = [];
   for (let i = 0; i < index.cards.length; i++) {
     const card = index.cards[i];
-    if (languages.length && !languages.includes(card.language)) continue;
+    if (filters.languages.length && !filters.languages.includes(card.language)) continue;
+    if (filters.set && card.set !== filters.set) continue;
+    if (filters.type && card.type !== filters.type) continue;
+    if (filters.colors.length && !card.colors.some((c) => filters.colors.includes(c))) continue;
     const hay = index.haystacks[i];
     if (terms.every((t) => hay.includes(t))) out.push(card);
   }

@@ -1,30 +1,21 @@
 import { useState, type DragEventHandler, type MouseEventHandler } from 'react';
-import { imageUrl } from '../data/sources';
 import type { Card } from '../core/types';
 
 interface Props {
   card: Card;
-  className?: string;
   draggable?: boolean;
   onDragStart?: DragEventHandler;
   onContextMenu?: MouseEventHandler;
   onHover?: (e: React.MouseEvent | null, card: Card) => void;
 }
 
-/** A card picture; falls back to the official site's picture when the database's fails. */
-export function CardView({
-  card,
-  className = '',
-  draggable,
-  onDragStart,
-  onContextMenu,
-  onHover,
-}: Props) {
+/** A whole card picture; falls back to the official site's picture when the database's fails. */
+export function CardView({ card, draggable, onDragStart, onContextMenu, onHover }: Props) {
   const [failed, setFailed] = useState(false);
-  const src = failed && card.sourceImage ? card.sourceImage : imageUrl(card);
+  const src = failed && card.sourceImage ? card.sourceImage : card.image;
   return (
     <div
-      className={`card ${className}`}
+      className="card"
       draggable={draggable}
       onDragStart={(e) => {
         onHover?.(null, card);

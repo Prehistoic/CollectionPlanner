@@ -1,26 +1,33 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { clearSlot } from '../core/binder';
-import { searchCards, type SearchIndex } from '../core/search';
+import { isActive, NO_FILTERS, searchCards, type Filters, type SearchIndex } from '../core/search';
 import type { Card, Collection } from '../core/types';
+import type { Game } from '../games/types';
 import { CardView } from './CardView';
 
-const LANGS = ['EN', 'JP', 'CN', 'FR'];
-const CHUNK = 120;
+const CHUNK = 90;
 
 interface Props {
+  game: Game;
   index: SearchIndex;
   collection: Collection;
   onChange: (c: Collection) => void;
   onHover: (e: React.MouseEvent | null, card: Card) => void;
 }
 
-export function Search({ index, collection, onChange, onHover }: Props) {
-  const [query, setQuery] = useState('');
-  const [langs, setLangs] = useState<string[]>([]);
+const toggle = (list: string[], v: string) =>
+  list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+
+export function Search({ game, index, collection, onChange, onHover }: Props) {
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [shown, setShown] = useState(CHUNK);
   const [over, setOver] = useState(false);
-  const deferred = useDeferredValue(query);
-  const results = useMemo(() => searchCards(index, deferred, langs), [index, deferred, langs]);
+  const deferred = useDeferredValue(filters);
+  const results = useMemo(() => searchCards(index, deferred), [index, deferred]);
+  const update = (patch: Partial<Filters>) => {
+    setFilters((f) => ({ ...f, ...patch }));
+    setShown(CHUNK);
+  };
 
   return (
     <aside
@@ -45,26 +52,76 @@ export function Search({ index, collection, onChange, onHover }: Props) {
       <input
         type="search"
         placeholder="Search a card (name or number, e.g. Perona, OP01-077)"
-        value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setShown(CHUNK);
-        }}
+        value={filters.query}
+        onChange={(e) => update({ query: e.target.value })}
       />
-      <div className="chips">
-        {LANGS.map((l) => (
+      <div className="filters">
+        <select
+          value={filters.set}
+          onChange={(e) => update({ set: e.target.value })}
+          aria-label="Set"
+        >
+          <option value="">All sets</option>
+          {index.sets.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+        <select
+          value={filters.type}
+          onChange={(e) => update({ type: e.target.value })}
+          aria-label="Type"
+        >
+          <option value="">All types</option>
+          {game.types.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="filters">
+        <div className="colors">
+          {game.colors.map((c) => (
+            <button
+              key={c.name}
+              className={filters.colors.includes(c.name) ? 'color on' : 'color'}
+              style={{ background: c.hex }}
+              title={c.name}
+              aria-label={c.name}
+              aria-pressed={filters.colors.includes(c.name)}
+              onClick={() => update({ colors: toggle(filters.colors, c.name) })}
+            />
+          ))}
+        </div>
+        <div className="chips">
+          {game.languages.map((l) => (
+            <button
+              key={l}
+              className={filters.languages.includes(l) ? 'chip on' : 'chip'}
+              aria-pressed={filters.languages.includes(l)}
+              onClick={() => update({ languages: toggle(filters.languages, l) })}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="row">
+        <span className="muted">{isActive(filters) ? `${results.length} cards` : ''}</span>
+        <div className="grow" />
+        {isActive(filters) && (
           <button
-            key={l}
-            className={langs.includes(l) ? 'chip on' : 'chip'}
+            className="link"
             onClick={() => {
-              setLangs((cur) => (cur.includes(l) ? cur.filter((x) => x !== l) : [...cur, l]));
+              setFilters(NO_FILTERS);
               setShown(CHUNK);
             }}
           >
-            {l}
+            Clear
           </button>
-        ))}
-        {results.length > 0 && <span className="muted grow right">{results.length} cards</span>}
+        )}
       </div>
       <div
         className="results"
