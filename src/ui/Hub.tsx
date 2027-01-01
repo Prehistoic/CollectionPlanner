@@ -1,9 +1,12 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { GAMES } from '../games/registry';
 import type { Game } from '../games/types';
+import { isDesktop } from '../storage/files';
+import { checkNow } from './updates';
 
 /** First screen: choose the game (same layout as AlmanaTCG's home). */
 export function Hub({ onSelect }: { onSelect: (game: Game) => void }) {
+  const [status, setStatus] = useState('');
   return (
     <div className="screen">
       <header className="topbar">
@@ -35,6 +38,18 @@ export function Hub({ onSelect }: { onSelect: (game: Game) => void }) {
               </div>
             ))}
           </div>
+          <p className="muted hub-version">
+            Version {__APP_VERSION__}
+            {isDesktop() && (
+              <>
+                {' · '}
+                <button className="link" onClick={async () => setStatus(await checkNow())}>
+                  Check for updates
+                </button>
+                {status && ` ${status}`}
+              </>
+            )}
+          </p>
         </div>
       </div>
     </div>

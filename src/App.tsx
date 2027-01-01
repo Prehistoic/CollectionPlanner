@@ -3,9 +3,11 @@ import { useCatalog } from './data/catalog';
 import type { Game } from './games/types';
 import { isDesktop } from './storage/files';
 import { Collections } from './ui/Collections';
+import { DialogHost } from './ui/dialog';
 import { Hub } from './ui/Hub';
 import { Planner } from './ui/Planner';
 import { TitleBar } from './ui/TitleBar';
+import { useStartupUpdate } from './ui/updates';
 
 function GameScreen({ game, onExit }: { game: Game; onExit: () => void }) {
   const catalog = useCatalog(game);
@@ -41,6 +43,7 @@ function GameScreen({ game, onExit }: { game: Game; onExit: () => void }) {
 
 export function App() {
   const [game, setGame] = useState<Game | null>(null);
+  useStartupUpdate();
   return (
     <div className="app">
       {isDesktop() && <TitleBar />}
@@ -51,6 +54,7 @@ export function App() {
           <Hub onSelect={setGame} />
         )}
       </div>
+      <DialogHost />
     </div>
   );
 }

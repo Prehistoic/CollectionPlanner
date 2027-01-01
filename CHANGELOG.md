@@ -13,4 +13,6 @@
 - Click a card in the binder for a larger picture and its details (closed by the × button, Escape or a click outside).
 - Hover a card: name, set, rarity, language and the TCGplayer lowest listing price (English cards only: TCGplayer does not sell the Japanese or Chinese ones).
 - Export a collection to CSV (with the page, side, row and column of each card).
+- Dialogs (delete, unsaved changes with Save / Don't save / Cancel, new collection, card details) share one themed look.
+- Automatic update check at startup and a "Check for updates" link on the games screen (Windows installer and Linux AppImage).
 - Custom window bar with minimize, maximize and close.
