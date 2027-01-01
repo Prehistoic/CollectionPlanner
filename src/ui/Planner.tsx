@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   MAX_PAGES,
   cardsLostByResize,
@@ -30,117 +30,152 @@ export function Planner({
   onBack: () => void;
 }) {
   const [collection, setCollection] = useState<Collection | null>(null);
-  const [status, setStatus] = useState('');
-  const [pagesInput, setPagesInput] = useState('');
-  const queue = useRef<Promise<void>>(Promise.resolve());
+  const [dirty, setDirty] = useState(false);
+  const [error, setError] = useState('');
   const { onHover, element } = useCardTooltip(catalog.prices);
 
   useEffect(() => {
     let alive = true;
     listCollections(game.id).then(
       (all) => {
-        const found = all.find((c) => c.id === collectionId);
         if (!alive) return;
-        if (found) {
-          setCollection(found);
-          setPagesInput(String(found.pages));
-        } else setStatus('Collection not found.');
+        const found = all.find((c) => c.id === collectionId);
+        if (found) setCollection(found);
+        else setError('Collection not found.');
       },
-      (e) => alive && setStatus(String(e)),
+      (e) => alive && setError(String(e)),
     );
     return () => {
       alive = false;
     };
   }, [collectionId, game.id]);
 
-  // Every change is saved right away, one write after the other.
   const change = (next: Collection) => {
-    const saved = { ...next, updatedAt: Date.now() };
-    setCollection(saved);
-    setPagesInput(String(saved.pages));
-    setStatus('Saving…');
-    queue.current = queue.current
-      .then(() => saveCollection(saved))
-      .then(
-        () => setStatus('Saved'),
-        (e) => setStatus(`Save failed: ${e instanceof Error ? e.message : String(e)}`),
-      );
+    setCollection(next);
+    setDirty(true);
+    setError('');
+  };
+
+  const save = useCallback(async () => {
+    if (!collection || !dirty) return;
+    const toSave = { ...collection, updatedAt: Date.now() };
+    try {
+      await saveCollection(toSave);
+      setCollection(toSave);
+      setDirty(false);
+      setError('');
+    } catch (e) {
+      setError(`Save failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }, [collection, dirty]);
+
+  // Ctrl+S saves.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        void save();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [save]);
+
+  const back = async () => {
+    if (
+      dirty &&
+      !(await confirmAction('Unsaved changes', 'Leave without saving your changes?', 'Leave'))
+    )
+      return;
+    onBack();
   };
 
   if (!collection)
     return (
       <div className="splash">
-        <p className="muted">{status || 'Loading…'}</p>
+        <p className={error ? 'bad' : 'muted'}>{error || 'Loading…'}</p>
         <button onClick={onBack}>Back</button>
       </div>
     );
 
   const setPages = async (pages: number) => {
-    if (!Number.isInteger(pages) || pages < 1 || pages > MAX_PAGES || pages === collection.pages) {
-      setPagesInput(String(collection.pages));
-      return;
-    }
+    if (pages < 1 || pages > MAX_PAGES) return;
     const lost = cardsLostByResize(collection, pages);
     if (
       lost > 0 &&
       !(await confirmAction(
-        'Remove pages',
+        'Remove a page',
         `Going down to ${pages} pages removes ${lost} card${lost > 1 ? 's' : ''} from the binder. Continue?`,
         'Remove',
       ))
-    ) {
-      setPagesInput(String(collection.pages));
+    )
       return;
-    }
     change(resizePages(collection, pages));
   };
 
   const exportCsv = async () => {
     try {
       const csv = collectionToCsv(collection, catalog.byId, catalog.prices);
-      setStatus(
-        (await saveTextFile(`${safeFileName(collection.name)}.csv`, csv)) ? 'Exported' : '',
-      );
+      await saveTextFile(`${safeFileName(collection.name)}.csv`, csv);
     } catch (e) {
-      setStatus(`Export failed: ${e instanceof Error ? e.message : String(e)}`);
+      setError(`Export failed: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
 
-  const { total, unpriced } = totalValue(collection, catalog.prices);
+  const { total, unpriced } = totalValue(collection, catalog.byId, catalog.prices);
   return (
     <div className="screen">
       <header className="topbar">
-        <button onClick={onBack}>← Collections</button>
-        <h1>{collection.name}</h1>
-        <span className="muted">{status}</span>
+        <button onClick={() => void back()}>← Collections</button>
+        <h1 title={collection.name}>{collection.name}</h1>
+        {error && <span className="bad">{error}</span>}
         <div className="grow" />
-        <label className="pages">
-          Pages
-          <button aria-label="Remove a page" onClick={() => void setPages(collection.pages - 1)}>
+        <div className="group" aria-label="Binder size">
+          <span className="muted">Pages</span>
+          <button
+            aria-label="Remove a page"
+            disabled={collection.pages <= 1}
+            onClick={() => void setPages(collection.pages - 1)}
+          >
             −
           </button>
-          <input
-            type="number"
-            min={1}
-            max={MAX_PAGES}
-            value={pagesInput}
-            onChange={(e) => setPagesInput(e.target.value)}
-            onBlur={() => void setPages(Number(pagesInput))}
-            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-          />
-          <button aria-label="Add a page" onClick={() => void setPages(collection.pages + 1)}>
+          <b className="count">{collection.pages}</b>
+          <button
+            aria-label="Add a page"
+            disabled={collection.pages >= MAX_PAGES}
+            onClick={() => void setPages(collection.pages + 1)}
+          >
             +
           </button>
-        </label>
-        <span className="muted">{collection.cols * collection.rows} pockets per page</span>
-        <button onClick={() => void exportCsv()}>Export CSV</button>
-        <span title={unpriced ? `${unpriced} card(s) without a known price` : undefined}>
-          {filledCount(collection)}/{collection.slots.length} cards · ≈ {money(total)}
-          {unpriced ? '*' : ''}
-        </span>
+          <span className="muted">· {collection.cols * collection.rows} pockets per page</span>
+        </div>
+        <div
+          className="group"
+          title={unpriced ? `${unpriced} card(s) without a known price` : undefined}
+        >
+          <span>
+            {filledCount(collection)}/{collection.slots.length} cards
+          </span>
+          <span className="muted">
+            ≈ {money(total)}
+            {unpriced ? '*' : ''}
+          </span>
+        </div>
+        <div className="group">
+          <button onClick={() => void exportCsv()}>Export CSV</button>
+          <button className={dirty ? 'primary' : ''} disabled={!dirty} onClick={() => void save()}>
+            Save
+          </button>
+        </div>
       </header>
       <div className="planner">
-        <Binder collection={collection} byId={catalog.byId} onChange={change} onHover={onHover} />
+        <Binder
+          game={game}
+          collection={collection}
+          byId={catalog.byId}
+          onChange={change}
+          onHover={onHover}
+        />
         <Search
           game={game}
           index={catalog.index}

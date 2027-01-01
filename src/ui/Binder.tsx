@@ -1,24 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   clearSlot,
+  pageLabel,
   placeCard,
   pocketsPerPage,
+  slotLang,
   spreadCount,
   spreadPages,
   swapSlots,
 } from '../core/binder';
 import type { Card, Collection } from '../core/types';
+import type { Game } from '../games/types';
 import { nextZoom } from '../core/zoom';
 import { CardView } from './CardView';
 
 interface Props {
+  game: Game;
   collection: Collection;
   byId: Map<string, Card>;
   onChange: (c: Collection) => void;
-  onHover: (e: React.MouseEvent | null, card: Card) => void;
+  onHover: (e: React.MouseEvent | null, card: Card, lang: string) => void;
 }
 
-export function Binder({ collection, byId, onChange, onHover }: Props) {
+export function Binder({ game, collection, byId, onChange, onHover }: Props) {
   const [requested, setSpread] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [over, setOver] = useState<number | null>(null);
@@ -47,7 +51,8 @@ export function Binder({ collection, byId, onChange, onHover }: Props) {
     setOver(null);
     const cardId = e.dataTransfer.getData('text/card');
     const from = e.dataTransfer.getData('text/slot');
-    if (cardId && byId.has(cardId)) onChange(placeCard(collection, index, cardId));
+    const lang = e.dataTransfer.getData('text/lang') || undefined;
+    if (cardId && byId.has(cardId)) onChange(placeCard(collection, index, cardId, lang));
     else if (from !== '') onChange(swapSlots(collection, Number(from), index));
   };
 
@@ -58,22 +63,22 @@ export function Binder({ collection, byId, onChange, onHover }: Props) {
     if (p === null)
       // Not a real page: the inside of the cover, or nothing after the last page.
       return (
-        <div className="page dummy" key={side}>
-          <div className="page-grid" aria-hidden>
+        <div className="sheet dummy" key={side}>
+          <div className="sheet-grid" aria-hidden>
             {cells.map((i) => (
               <div key={i} className="slot" />
             ))}
           </div>
-          <div className="page-no">&nbsp;</div>
         </div>
       );
     return (
-      <div className="page" key={side}>
-        <div className="page-grid">
+      <div className="sheet" key={side}>
+        <div className="sheet-grid">
           {cells.map((i) => {
             const index = p * per + i;
             const slot = collection.slots[index];
             const card = slot ? byId.get(slot.cardId) : undefined;
+            const lang = slot && card ? slotLang(slot, card) : '';
             return (
               <div
                 key={index}
@@ -88,6 +93,8 @@ export function Binder({ collection, byId, onChange, onHover }: Props) {
                 {card && (
                   <CardView
                     card={card}
+                    lang={lang}
+                    src={game.imageFor(card, lang)}
                     draggable
                     onHover={onHover}
                     onDragStart={(e) => {
@@ -104,7 +111,6 @@ export function Binder({ collection, byId, onChange, onHover }: Props) {
             );
           })}
         </div>
-        <div className="page-no">{p + 1}</div>
       </div>
     );
   };
@@ -160,6 +166,9 @@ export function Binder({ collection, byId, onChange, onHover }: Props) {
       >
         ›
       </button>
+      <div className="page-badge" aria-live="polite">
+        {pageLabel(spread, collection.pages)}
+      </div>
       <div
         className="zoom-badge"
         onDoubleClick={() => setZoom(1)}

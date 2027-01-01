@@ -132,11 +132,6 @@ button.danger:hover {
   border-color: var(--accent);
   outline: none;
 }
-.tile .cover.game {
-  height: 190px;
-  background-size: cover;
-  background-position: center;
-}
 .tile .cover {
   height: 150px;
   background: #0c0e12 center 20% / cover no-repeat;
@@ -284,16 +279,6 @@ button.danger:hover {
   cursor: nwse-resize;
 }
 
-.pages {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--muted);
-}
-.pages input {
-  width: 64px;
-  text-align: center;
-}
 button.link {
   background: none;
   border: 0;
@@ -331,30 +316,24 @@ button.link {
   align-items: center;
   padding: 28px;
 }
-.page {
+.sheet {
   background: #2d2319;
   padding: 14px 14px 6px;
   border-radius: 10px;
   box-shadow: 0 8px 24px #000a;
 }
-.page.dummy {
+.sheet.dummy {
   background: #23201d;
   box-shadow: none;
   opacity: 0.6;
 }
-.page.dummy .slot {
+.sheet.dummy .slot {
   visibility: hidden;
 }
-.page-grid {
+.sheet-grid {
   display: grid;
   grid-template-columns: repeat(var(--cols), var(--slot));
   gap: calc(var(--slot) * 0.05);
-}
-.page-no {
-  text-align: center;
-  color: var(--muted);
-  font-size: 12px;
-  padding: 6px 0 2px;
 }
 .slot {
   position: relative;
@@ -527,4 +506,101 @@ button.link {
 .tip-price {
   color: var(--accent);
   font-weight: 600;
+}
+
+/* Game selection (same as AlmanaTCG's home) */
+.content-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.page {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+}
+.game-tile {
+  position: relative;
+  height: 300px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 22px;
+  box-shadow: 0 8px 20px #0006;
+  will-change: transform;
+  contain: paint;
+  transition: transform 0.15s;
+}
+.game-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--tile-image);
+  background-size: cover;
+  background-position: center;
+}
+.game-tile > h2 {
+  position: relative;
+  font-size: 26px;
+  text-shadow: 0 2px 8px #000a;
+}
+.game-tile:hover,
+.game-tile:focus-visible {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+  outline: none;
+}
+
+/* Planner top bar: groups separated by a thin line */
+.topbar h1 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  max-width: 28ch;
+}
+.topbar .group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+}
+.group .count {
+  min-width: 2.5ch;
+  text-align: center;
+}
+
+/* Where we are in the binder */
+.page-badge {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  background: #000b;
+  border: 1px solid var(--line);
+  padding: 4px 14px;
+  border-radius: 14px;
+  font-weight: 600;
+  user-select: none;
+  pointer-events: none;
+}
+.card.approx img {
+  opacity: 0.8;
+}
+.card .lang {
+  white-space: nowrap;
+}
+
+.page h1 {
+  font-size: 28px;
 }
