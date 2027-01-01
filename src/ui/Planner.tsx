@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   MAX_PAGES,
+  pocketsPerSide,
   cardsLostByResize,
   filledCount,
   money,
   resizePages,
+  sideLabel,
+  swapSlots,
   totalValue,
 } from '../core/binder';
 import { collectionToCsv } from '../core/csv';
@@ -14,6 +17,7 @@ import type { Game } from '../games/types';
 import { listCollections, saveCollection } from '../storage/collections';
 import { Binder } from './Binder';
 import { CardDialog } from './CardDialog';
+import { PageOverview } from './PageOverview';
 import { confirmDanger } from './dialog';
 import { safeFileName, saveTextFile } from './exportFile';
 import { Search } from './Search';
@@ -33,7 +37,11 @@ export function Planner({
   const [collection, setCollection] = useState<Collection | null>(null);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
-  const [detail, setDetail] = useState<Card | null>(null);
+  const [detail, setDetail] = useState<{ card: Card; index: number } | null>(null);
+  const [spread, setSpread] = useState(0);
+  /** The card being moved, and the pocket it comes from. */
+  const [moving, setMoving] = useState<{ card: Card; from: number } | null>(null);
+  const [overview, setOverview] = useState(false);
   const { onHover, element } = useCardTooltip(catalog.prices);
 
   useEffect(() => {
@@ -70,6 +78,14 @@ export function Planner({
       setError(`Save failed: ${e instanceof Error ? e.message : String(e)}`);
     }
   }, [collection, dirty]);
+
+  // Escape gives up moving a card.
+  useEffect(() => {
+    if (!moving) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMoving(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [moving]);
 
   // Ctrl+S saves.
   useEffect(() => {
@@ -174,13 +190,44 @@ export function Planner({
           </button>
         </div>
       </header>
+      {moving && (
+        <div className="move-bar">
+          <span>
+            Moving <b>{moving.card.name}</b> from{' '}
+            {sideLabel(Math.floor(moving.from / pocketsPerSide(collection)))}: click a pocket to put
+            it there.
+          </span>
+          <button onClick={() => setOverview(true)}>Choose a page…</button>
+          <button onClick={() => setMoving(null)}>Cancel</button>
+        </div>
+      )}
+      {overview && moving && (
+        <PageOverview
+          collection={collection}
+          highlight={Math.floor(moving.from / pocketsPerSide(collection))}
+          onGo={(s) => {
+            setSpread(s);
+            setOverview(false);
+          }}
+          onClose={() => setOverview(false)}
+        />
+      )}
       <div className="planner">
         <Binder
           collection={collection}
           byId={catalog.byId}
           onChange={change}
           onHover={onHover}
-          onOpen={setDetail}
+          onOpen={(card, index) => setDetail({ card, index })}
+          spread={spread}
+          onSpread={setSpread}
+          moving={!!moving}
+          onPick={(to) => {
+            if (!moving) return;
+            // Swapping with a card keeps both; with an empty pocket it is a move.
+            if (to !== moving.from) change(swapSlots(collection, moving.from, to));
+            setMoving(null);
+          }}
         />
         <Search
           game={game}
@@ -193,8 +240,13 @@ export function Planner({
       {element}
       {detail && (
         <CardDialog
-          card={detail}
-          price={catalog.prices[detail.id]}
+          card={detail.card}
+          price={catalog.prices[detail.card.id]}
+          onMove={() => {
+            setMoving({ card: detail.card, from: detail.index });
+            setDetail(null);
+            setOverview(true);
+          }}
           onClose={() => setDetail(null)}
         />
       )}

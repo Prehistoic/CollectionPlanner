@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Move a card to another pocket: "Move to another pocket…" in the card details opens a map of all the pages (with how full each is); choose one, then click the pocket. A card in the target pocket is swapped. Escape or Cancel gives up.
 - Dropping a card from the search on a pocket that already holds another card asks for confirmation before replacing it.
 
 ## 0.1.1 - 2027-01-01

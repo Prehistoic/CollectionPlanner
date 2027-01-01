@@ -38,7 +38,7 @@ function dropFromSearch(slot: number, cardId: string) {
   act(() => flushDrag());
 }
 
-function setup(collection = empty) {
+function setup(collection = empty, extra: { moving?: boolean; onPick?: (i: number) => void } = {}) {
   const onChange = vi.fn();
   render(
     <>
@@ -48,6 +48,9 @@ function setup(collection = empty) {
         onChange={onChange}
         onHover={() => {}}
         onOpen={() => {}}
+        spread={0}
+        onSpread={() => {}}
+        {...extra}
       />
       <DialogHost />
     </>,
@@ -84,5 +87,17 @@ describe('dropping a card from the search', () => {
     setup(placeCard(empty, 0, 'A'));
     dropFromSearch(0, 'A');
     expect(screen.queryByText('Replace card')).toBeNull();
+  });
+});
+
+describe('moving a card', () => {
+  it('picks the clicked pocket instead of opening the card', () => {
+    const onPick = vi.fn();
+    const onChange = setup(placeCard(empty, 0, 'A'), { moving: true, onPick });
+    const slots = document.querySelectorAll('.sheet:not(.dummy) .slot');
+    fireEvent.click(slots[0].querySelector('.card')!); // a card: the click reaches its pocket
+    fireEvent.click(slots[3]);
+    expect(onPick.mock.calls).toEqual([[0], [3]]);
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

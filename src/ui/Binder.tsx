@@ -19,11 +19,26 @@ interface Props {
   onChange: (c: Collection) => void;
   onHover: (e: React.MouseEvent | null, card: Card) => void;
   /** A card was clicked: show its details. */
-  onOpen: (card: Card) => void;
+  onOpen: (card: Card, index: number) => void;
+  /** The spread being shown (0 = the cover opening on the first page). */
+  spread: number;
+  onSpread: (spread: number) => void;
+  /** A card is being moved: clicking a pocket picks its destination. */
+  moving?: boolean;
+  onPick?: (index: number) => void;
 }
 
-export function Binder({ collection, byId, onChange, onHover, onOpen }: Props) {
-  const [requested, setSpread] = useState(0);
+export function Binder({
+  collection,
+  byId,
+  onChange,
+  onHover,
+  onOpen,
+  spread: requested,
+  onSpread: setSpread,
+  moving,
+  onPick,
+}: Props) {
   const [over, setOver] = useState<number | null>(null);
   const total = spreadCount(collection.pages);
   const spread = Math.min(requested, total - 1); // the page count can shrink under us
@@ -79,7 +94,8 @@ export function Binder({ collection, byId, onChange, onHover, onOpen }: Props) {
             return (
               <div
                 key={index}
-                className={`slot${over === index ? ' over' : ''}`}
+                className={`slot${over === index ? ' over' : ''}${moving ? ' pick' : ''}`}
+                onClick={moving ? () => onPick?.(index) : undefined}
                 onDragOver={(e) => {
                   e.preventDefault();
                   setOver(index);
@@ -92,10 +108,14 @@ export function Binder({ collection, byId, onChange, onHover, onOpen }: Props) {
                     card={card}
                     draggable
                     onHover={onHover}
-                    onClick={() => {
-                      onHover(null, card);
-                      onOpen(card);
-                    }}
+                    onClick={
+                      moving
+                        ? undefined // the click reaches the pocket, which picks the destination
+                        : () => {
+                            onHover(null, card);
+                            onOpen(card, index);
+                          }
+                    }
                     onDragStart={(e) => {
                       e.dataTransfer.setData('text/slot', String(index));
                       e.dataTransfer.effectAllowed = 'move';
