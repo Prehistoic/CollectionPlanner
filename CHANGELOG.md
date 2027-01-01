@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Dropping a card from the search on a pocket that already holds another card asks for confirmation before replacing it.
+
 ## 0.1.1 - 2027-01-01
 
 - Leaving a collection with unsaved changes now asks to Cancel or Discard changes, as in AlmanaTCG.

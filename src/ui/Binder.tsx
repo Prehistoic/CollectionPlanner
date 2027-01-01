@@ -10,6 +10,7 @@ import {
 } from '../core/binder';
 import type { Card, Collection } from '../core/types';
 import { CardView } from './CardView';
+import { confirmDanger } from './dialog';
 import { afterDrag } from './drag';
 
 interface Props {
@@ -34,8 +35,23 @@ export function Binder({ collection, byId, onChange, onHover, onOpen }: Props) {
     const cardId = e.dataTransfer.getData('text/card');
     const from = e.dataTransfer.getData('text/slot');
     // Applied once the drag has ended (see drag.ts).
-    if (cardId && byId.has(cardId)) afterDrag(() => onChange(placeCard(collection, index, cardId)));
+    const incoming = byId.get(cardId);
+    if (incoming) afterDrag(() => void place(index, incoming));
     else if (from !== '') afterDrag(() => onChange(swapSlots(collection, Number(from), index)));
+  };
+
+  /** Puts a card from the search in a pocket; replacing another card has to be confirmed. */
+  const place = async (index: number, incoming: Card) => {
+    const existing = byId.get(collection.slots[index]?.cardId ?? '');
+    if (existing && existing.id !== incoming.id) {
+      const ok = await confirmDanger(
+        'Replace card',
+        `This pocket already holds "${existing.name}" (${existing.id}). Replace it with "${incoming.name}" (${incoming.id})?`,
+        'Replace',
+      );
+      if (!ok) return;
+    }
+    onChange(placeCard(collection, index, incoming.id));
   };
 
   const go = (d: number) => setSpread(Math.min(total - 1, Math.max(0, spread + d)));
