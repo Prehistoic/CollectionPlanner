@@ -4,12 +4,27 @@ const VARIANT = /^(.*?)(?:_([a-z])(\d+))?$/i;
 
 /** Base print first, then alternate arts (p1, p2…), then reprints (r1…), then by id. */
 export function compareCards(a: Card, b: Card): number {
-  if (a.code !== b.code) return a.code < b.code ? -1 : 1;
-  const va = VARIANT.exec(a.id);
-  const vb = VARIANT.exec(b.id);
-  const rank = (m: RegExpExecArray | null) => (m?.[2] ? 1 + m[2].toLowerCase().charCodeAt(0) : 0);
-  const num = (m: RegExpExecArray | null) => Number(m?.[3] ?? 0);
-  return rank(va) - rank(vb) || num(va) - num(vb) || a.id.localeCompare(b.id);
+  return compareKeys(sortKey(a), sortKey(b));
+}
+
+interface SortKey {
+  card: Card;
+  rank: number;
+  num: number;
+}
+
+function sortKey(card: Card): SortKey {
+  const m = VARIANT.exec(card.id);
+  return {
+    card,
+    rank: m?.[2] ? 1 + m[2].toLowerCase().charCodeAt(0) : 0,
+    num: Number(m?.[3] ?? 0),
+  };
+}
+
+function compareKeys(a: SortKey, b: SortKey): number {
+  if (a.card.code !== b.card.code) return a.card.code < b.card.code ? -1 : 1;
+  return a.rank - b.rank || a.num - b.num || a.card.id.localeCompare(b.card.id);
 }
 
 export interface SearchIndex {
@@ -53,7 +68,11 @@ export const isActive = (f: Filters): boolean =>
 const naturalCompare = new Intl.Collator('en', { numeric: true }).compare;
 
 export function buildIndex(cards: Card[]): SearchIndex {
-  const sorted = cards.slice().sort(compareCards);
+  // The sort key is computed once per card, not at every comparison.
+  const sorted = cards
+    .map(sortKey)
+    .sort(compareKeys)
+    .map((k) => k.card);
   return {
     cards: sorted,
     haystacks: sorted.map((c) =>

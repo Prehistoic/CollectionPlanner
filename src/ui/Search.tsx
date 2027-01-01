@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useMemo, useState, type DragEvent } from 'react';
 import { clearSlot } from '../core/binder';
 import { isActive, NO_FILTERS, searchCards, type Filters, type SearchIndex } from '../core/search';
 import type { ArtKind, Card, Collection } from '../core/types';
@@ -25,12 +25,16 @@ interface Props {
 const toggle = (list: string[], v: string) =>
   list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 
-export function Search({ game, index, collection, onChange, onHover }: Props) {
+export const Search = memo(function Search({ game, index, collection, onChange, onHover }: Props) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [shown, setShown] = useState(CHUNK);
   const [over, setOver] = useState(false);
   const deferred = useDeferredValue(filters);
   const results = useMemo(() => searchCards(index, deferred), [index, deferred]);
+  const startDrag = useCallback((e: DragEvent, card: Card) => {
+    e.dataTransfer.setData('text/card', card.id);
+    e.dataTransfer.effectAllowed = 'copy';
+  }, []);
   const update = (patch: Partial<Filters>) => {
     setFilters((f) => ({ ...f, ...patch }));
     setShown(CHUNK);
@@ -83,7 +87,7 @@ export function Search({ game, index, collection, onChange, onHover }: Props) {
           <option value="">All types</option>
           {game.types.map((t) => (
             <option key={t} value={t}>
-              {t}
+              {t === 'DON' ? 'DON!!' : t}
             </option>
           ))}
         </select>
@@ -151,18 +155,9 @@ export function Search({ game, index, collection, onChange, onHover }: Props) {
         }}
       >
         {results.slice(0, shown).map((card) => (
-          <CardView
-            key={card.id}
-            card={card}
-            draggable
-            onHover={onHover}
-            onDragStart={(e) => {
-              e.dataTransfer.setData('text/card', card.id);
-              e.dataTransfer.effectAllowed = 'copy';
-            }}
-          />
+          <CardView key={card.id} card={card} draggable onHover={onHover} onDragStart={startDrag} />
         ))}
       </div>
     </aside>
   );
-}
+});

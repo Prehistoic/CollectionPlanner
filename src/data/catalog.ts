@@ -8,7 +8,7 @@ import { sharedTask } from './shared';
 const CARDS_TTL = 7 * 24 * 3600 * 1000;
 const PRICES_TTL = 24 * 3600 * 1000;
 /** Bump when the shape of the cached cards changes: older caches are then downloaded again. */
-export const CACHE_VERSION = 4;
+export const CACHE_VERSION = 5;
 
 interface Cached<T> {
   version: number;
@@ -64,7 +64,7 @@ function downloadCards(game: Game, onProgress: (p: DownloadProgress) => void): P
   return run(onProgress);
 }
 
-export function progressText({ done, total, waiting }: DownloadProgress): string {
+function progressText({ done, total, waiting }: DownloadProgress): string {
   const base = `Downloading cards… ${done}/${total}`;
   return waiting
     ? `${base} — the card database is limiting requests, resuming in ${waiting}s`

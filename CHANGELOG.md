@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 - 2027-01-01
+
+- Leaving a collection with unsaved changes now asks to Cancel or Discard changes, as in AlmanaTCG.
+- About dialog in the top bar of the games screen: version, repository and a button to check for updates (replaces the link at the bottom of the screen).
+- Faster: hovering a card no longer re-renders the search results, and the catalogue and collections load faster.
+- The card download retries network errors and stops cleanly after a failure.
+- DON!! cards (standard, promo, alternate; EN, JP and CN) can be searched and placed in the binder, with a new DON type filter. The card data is downloaded again once.
+
 ## 0.1.0 - 2027-01-01
 
 - First desktop version.

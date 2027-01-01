@@ -1,17 +1,24 @@
-import { useState, type DragEventHandler, type MouseEventHandler } from 'react';
+import { memo, useState, type DragEvent, type MouseEventHandler } from 'react';
 import type { Card } from '../core/types';
 
 interface Props {
   card: Card;
   draggable?: boolean;
-  onDragStart?: DragEventHandler;
+  onDragStart?: (e: DragEvent, card: Card) => void;
   onClick?: MouseEventHandler;
   onContextMenu?: MouseEventHandler;
   onHover?: (e: React.MouseEvent | null, card: Card) => void;
 }
 
 /** A whole card picture; falls back to the official site's picture when the database's fails. */
-export function CardView({ card, draggable, onDragStart, onClick, onContextMenu, onHover }: Props) {
+export const CardView = memo(function CardView({
+  card,
+  draggable,
+  onDragStart,
+  onClick,
+  onContextMenu,
+  onHover,
+}: Props) {
   const [failed, setFailed] = useState(false);
   const src = failed && card.sourceImage ? card.sourceImage : card.image;
   return (
@@ -20,7 +27,7 @@ export function CardView({ card, draggable, onDragStart, onClick, onContextMenu,
       draggable={draggable}
       onDragStart={(e) => {
         onHover?.(null, card);
-        onDragStart?.(e);
+        onDragStart?.(e, card);
       }}
       onClick={onClick}
       onContextMenu={onContextMenu}
@@ -38,4 +45,4 @@ export function CardView({ card, draggable, onDragStart, onClick, onContextMenu,
       {card.language !== 'EN' && <span className="lang">{card.language}</span>}
     </div>
   );
-}
+});

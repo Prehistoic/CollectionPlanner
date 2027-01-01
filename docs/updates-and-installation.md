@@ -7,7 +7,7 @@ Only the Windows installer and the Linux AppImage update themselves (see `PLATFO
 ## In the app
 
 - On startup the app reads `https://github.com/Prehistoic/CollectionPlanner/releases/latest/download/latest.json` (`src/ui/updates.ts`). Being offline is only logged.
-- The Games screen shows the version and a "Check for updates" link.
+- The top bar of the Games screen has an About dialog (same as AlmanaTCG's) with the version, the repository link and a "Check for updates" button.
 - If a newer version exists a dialog offers it; "Install and restart" downloads, installs and relaunches. A failure is shown and changes nothing.
 - The updater refuses any bundle not signed with the private key matching `plugins.updater.pubkey` in `src-tauri/tauri.conf.json`.
 - Collections live in the app data folder (`~/.local/share/com.prehistoic.collectionplanner/` on Linux), outside the install directory, so an update never overwrites them.

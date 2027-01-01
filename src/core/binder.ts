@@ -24,8 +24,7 @@ export const SIDES = 2;
 export const pocketsPerSide = (c: Pick<Collection, 'cols' | 'rows'>): number => c.cols * c.rows;
 
 /** Pockets of a whole page: its front and its back. */
-export const pocketsPerPage = (c: Pick<Collection, 'cols' | 'rows'>): number =>
-  2 * pocketsPerSide(c);
+const pocketsPerPage = (c: Pick<Collection, 'cols' | 'rows'>): number => SIDES * pocketsPerSide(c);
 
 export interface NewCollectionInput extends PocketLayout {
   game: string;

@@ -25,8 +25,8 @@ describe('toCard', () => {
     });
     expect(c!.image).toBe('https://optcgrecords.com/images/cards/cn/OP01-077_p9.webp');
   });
-  it('drops DON!!, trophies and malformed records', () => {
-    expect(toCard({ ...raw, type: 'DON' })).toBeUndefined();
+  it('keeps DON!! cards and drops trophies and malformed records', () => {
+    expect(toCard({ ...raw, type: 'DON' })?.type).toBe('DON');
     expect(toCard({ ...raw, type: 'Trophy' })).toBeUndefined();
     expect(toCard({ ...raw, id: undefined })).toBeUndefined();
     expect(toCard(null)).toBeUndefined();
@@ -74,6 +74,18 @@ describe('getJson', () => {
     await expect(getJson('u', { doFetch: limited, wait: async () => {} })).rejects.toThrow(
       'HTTP 429',
     );
+    expect(calls).toBe(8);
+  });
+  it('retries a network error and gives up after too many attempts', async () => {
+    let calls = 0;
+    const flaky = (async () => {
+      if (calls++ === 0) throw new TypeError('network');
+      return reply(200, { ok: 1 });
+    }) as unknown as typeof fetch;
+    expect(await getJson('u', { doFetch: flaky, wait: async () => {} })).toEqual({ ok: 1 });
+    calls = 0;
+    const down = (async () => (calls++, Promise.reject(new TypeError('network')))) as typeof fetch;
+    await expect(getJson('u', { doFetch: down, wait: async () => {} })).rejects.toThrow('network');
     expect(calls).toBe(8);
   });
   it('bounds the delay', () => {
