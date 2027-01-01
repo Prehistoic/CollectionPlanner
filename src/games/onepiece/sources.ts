@@ -9,14 +9,14 @@
  *
  * One Piece Card Game is a trademark of Bandai; this app is unofficial.
  */
-import type { Card, Prices } from '../core/types';
-import { isDesktop } from '../storage/files';
+import type { Card, Prices } from '../../core/types';
+import { isDesktop } from '../../storage/files';
 
 export const RECORDS_ORIGIN = 'https://optcgrecords.com';
 const API = `${RECORDS_ORIGIN}/api/cards`;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 200;
-const CONCURRENCY = 4;
+const CONCURRENCY = 2;
 const PRICE_URLS = ['allSetCards', 'allSTCards', 'allPromoCards'].map(
   (n) => `https://optcgapi.com/api/${n}/`,
 );
@@ -42,18 +42,36 @@ export function toCard(raw: unknown): Card | undefined {
     rarity: str(raw.rarity) ?? '',
     language: str(raw.language) ?? 'EN',
     type,
-    image,
+    colors: Array.isArray(raw.colors)
+      ? raw.colors.filter((c): c is string => typeof c === 'string')
+      : [],
+    image: image.startsWith('/') ? `${RECORDS_ORIGIN}${image}` : image,
     sourceImage: str(raw.sourceImageUrl) ?? null,
   };
 }
 
-export const imageUrl = (card: Card): string =>
-  card.image.startsWith('/') ? `${RECORDS_ORIGIN}${card.image}` : card.image;
+const MAX_ATTEMPTS = 8;
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-async function getJson(url: string): Promise<unknown> {
-  const res = await fetch(url, { signal: AbortSignal.timeout(60_000) });
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  return res.json();
+/** Seconds to wait before retrying, from a `Retry-After` header (default 20, at most 60). */
+export function retryDelay(header: string | null): number {
+  const n = Number(header);
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 60) : 20;
+}
+
+/** GET a JSON document; waits and retries when the server is rate limiting (429) or failing (5xx). */
+export async function getJson(
+  url: string,
+  doFetch: typeof fetch = fetch,
+  wait: (ms: number) => Promise<void> = sleep,
+): Promise<unknown> {
+  for (let attempt = 1; ; attempt++) {
+    const res = await doFetch(url, { signal: AbortSignal.timeout(60_000) });
+    if (res.ok) return res.json();
+    const retryable = res.status === 429 || res.status >= 500;
+    if (!retryable || attempt >= MAX_ATTEMPTS) throw new Error(`${url}: HTTP ${res.status}`);
+    await wait(retryDelay(res.headers.get('retry-after')) * 1000);
+  }
 }
 
 /** Downloads the whole catalogue, a page of 100 cards at a time. */

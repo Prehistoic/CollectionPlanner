@@ -12,7 +12,9 @@ export interface Card {
   rarity: string;
   language: string;
   type: string;
-  /** Path of the picture on the card database site. */
+  /** Card colours, e.g. `['Red', 'Green']`. */
+  colors: string[];
+  /** Address of the picture. */
   image: string;
   /** Picture on the official site, used when `image` cannot be loaded. */
   sourceImage: string | null;
@@ -27,6 +29,8 @@ export interface Slot {
 
 export interface Collection {
   id: string;
+  /** Id of the game the collection belongs to. */
+  game: string;
   name: string;
   cols: number;
   rows: number;

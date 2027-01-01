@@ -11,16 +11,22 @@ const file = (id: string) => {
 
 export const newId = (): string => crypto.randomUUID();
 
-/** Every readable collection, most recently edited first. Unreadable files are left untouched. */
-export async function listCollections(): Promise<Collection[]> {
+/** Every readable collection of a game, most recently edited first. Unreadable files are left untouched. */
+export async function listCollections(game: string): Promise<Collection[]> {
   const store = await getStore();
   const out: Collection[] = [];
   for (const name of await store.list(DIR)) {
     if (!name.endsWith('.json')) continue;
     try {
       const parsed: unknown = JSON.parse((await store.read(`${DIR}/${name}`)) ?? 'null');
-      if (isCollection(parsed)) out.push(parsed);
-      else console.warn(`Ignoring ${name}: not a collection`);
+      // Collections saved before several games existed have no `game`: they are One Piece ones.
+      const withGame =
+        typeof parsed === 'object' && parsed !== null && !('game' in parsed)
+          ? { ...parsed, game: 'onepiece' }
+          : parsed;
+      if (isCollection(withGame)) {
+        if (withGame.game === game) out.push(withGame);
+      } else console.warn(`Ignoring ${name}: not a collection`);
     } catch (e) {
       console.warn(`Ignoring ${name}:`, e);
     }

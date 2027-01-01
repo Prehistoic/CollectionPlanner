@@ -10,17 +10,17 @@ import {
   validateNewCollection,
 } from '../core/binder';
 import type { Collection } from '../core/types';
-import type { Catalog } from '../data/catalog';
-import { imageUrl } from '../data/sources';
+import type { ReadyCatalog } from '../data/catalog';
+import type { Game } from '../games/types';
 import { deleteCollection, listCollections, newId, saveCollection } from '../storage/collections';
-import { confirmDelete } from './dialog';
-
-type Ready = Extract<Catalog, { status: 'ready' }>;
+import { confirmAction } from './dialog';
 
 function NewCollectionDialog({
+  game,
   onCreate,
   onCancel,
 }: {
+  game: string;
   onCreate: (c: Collection) => void;
   onCancel: () => void;
 }) {
@@ -28,7 +28,7 @@ function NewCollectionDialog({
   const [layout, setLayout] = useState('3x3');
   const [pages, setPages] = useState(20);
   const [cols, rows] = layout.split('x').map(Number);
-  const problem = validateNewCollection({ name, cols, rows, pages });
+  const problem = validateNewCollection({ game, name, cols, rows, pages });
 
   return (
     <div className="overlay" onMouseDown={onCancel}>
@@ -37,7 +37,7 @@ function NewCollectionDialog({
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
-          if (!problem) onCreate(createCollection({ name, cols, rows, pages }, newId()));
+          if (!problem) onCreate(createCollection({ game, name, cols, rows, pages }, newId()));
         }}
       >
         <h2>New collection</h2>
@@ -67,7 +67,7 @@ function NewCollectionDialog({
         </label>
         <p className="muted">
           {Number.isInteger(pages) && pages > 0 ? `${cols * rows * pages} pockets in total. ` : ''}
-          The pockets and pages cannot be changed afterwards.
+          The number of pockets per page cannot be changed afterwards; the number of pages can.
         </p>
         <div className="row">
           <div className="grow" />
@@ -90,7 +90,7 @@ function Tile({
   onChanged,
 }: {
   c: Collection;
-  catalog: Ready;
+  catalog: ReadyCatalog;
   onOpen: () => void;
   onChanged: () => void;
 }) {
@@ -108,7 +108,7 @@ function Tile({
     >
       <div
         className="cover"
-        style={cover ? { backgroundImage: `url(${imageUrl(cover)})` } : undefined}
+        style={cover ? { backgroundImage: `url(${cover.image})` } : undefined}
       />
       <div className="body">
         <b>{c.name}</b>
@@ -123,7 +123,7 @@ function Tile({
             onClick={async (e) => {
               e.stopPropagation();
               if (
-                await confirmDelete(
+                await confirmAction(
                   'Delete collection',
                   `Delete "${c.name}"? This cannot be undone.`,
                 )
@@ -141,20 +141,30 @@ function Tile({
   );
 }
 
-export function Collections({ catalog, onOpen }: { catalog: Ready; onOpen: (id: string) => void }) {
+export function Collections({
+  game,
+  catalog,
+  onOpen,
+  onBack,
+}: {
+  game: Game;
+  catalog: ReadyCatalog;
+  onOpen: (id: string) => void;
+  onBack: () => void;
+}) {
   const [list, setList] = useState<Collection[] | null>(null);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string>();
   const reload = useCallback(() => {
-    listCollections().then(setList, (e) => setError(String(e)));
-  }, []);
+    listCollections(game.id).then(setList, (e) => setError(String(e)));
+  }, [game.id]);
   useEffect(reload, [reload]);
 
   return (
     <div className="screen">
       <header className="topbar">
-        <img src="/logo.svg" alt="" width={28} height={28} />
-        <h1>Collections</h1>
+        <button onClick={onBack}>← Games</button>
+        <h1>{game.name} · Collections</h1>
         <div className="grow" />
         {catalog.pricesError && <span className="muted">{catalog.pricesError}</span>}
         <button className="primary" onClick={() => setCreating(true)}>
@@ -170,6 +180,7 @@ export function Collections({ catalog, onOpen }: { catalog: Ready; onOpen: (id: 
       </main>
       {creating && (
         <NewCollectionDialog
+          game={game.id}
           onCancel={() => setCreating(false)}
           onCreate={async (c) => {
             try {
