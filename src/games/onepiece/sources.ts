@@ -31,7 +31,7 @@ export function artKind(variant: unknown): ArtKind {
   return variant.startsWith('r') ? 'reprint' : 'alternate';
 }
 
-/** Keeps the deck-building cards only (no DON!! cards or trophies) and the fields the app needs. */
+/** Keeps the cards (DON!! cards included, trophies not) and the fields the app needs. */
 export function toCard(raw: unknown): Card | undefined {
   if (!isRecord(raw)) return undefined;
   const id = str(raw.id);
@@ -40,7 +40,7 @@ export function toCard(raw: unknown): Card | undefined {
   const image = str(raw.image);
   const type = str(raw.type);
   if (!id || !code || !name || !image || !type) return undefined;
-  if (type === 'DON' || type === 'Trophy') return undefined;
+  if (type === 'Trophy') return undefined;
   return {
     id,
     code,

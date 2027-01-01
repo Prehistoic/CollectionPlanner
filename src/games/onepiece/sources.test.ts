@@ -25,8 +25,8 @@ describe('toCard', () => {
     });
     expect(c!.image).toBe('https://optcgrecords.com/images/cards/cn/OP01-077_p9.webp');
   });
-  it('drops DON!!, trophies and malformed records', () => {
-    expect(toCard({ ...raw, type: 'DON' })).toBeUndefined();
+  it('keeps DON!! cards and drops trophies and malformed records', () => {
+    expect(toCard({ ...raw, type: 'DON' })?.type).toBe('DON');
     expect(toCard({ ...raw, type: 'Trophy' })).toBeUndefined();
     expect(toCard({ ...raw, id: undefined })).toBeUndefined();
     expect(toCard(null)).toBeUndefined();
