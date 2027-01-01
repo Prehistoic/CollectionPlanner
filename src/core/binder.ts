@@ -121,14 +121,16 @@ export function spreadPages(spread: number, pages: number): [number | null, numb
 /** Every page is seen on two spreads (front, then back) and the cover adds one: pages + 1. */
 export const spreadCount = (pages: number): number => pages + 1;
 
-/** "Page 3 back · Page 4 front — 20 pages": the page sides showing, and the number of pages. */
+/** The pages showing and the page count: "Pages 2–3 / 20", or "Page 1 / 20" on a cover. */
 export function pageLabel(spread: number, pages: number): string {
-  const name = (side: number) =>
-    `Page ${Math.floor(side / SIDES) + 1} ${side % SIDES ? 'back' : 'front'}`;
-  const shown = spreadPages(spread, pages)
-    .filter((s): s is number => s !== null)
-    .map(name);
-  return `${shown.join(' · ')} — ${pages} ${pages > 1 ? 'pages' : 'page'}`;
+  const shown = [
+    ...new Set(
+      spreadPages(spread, pages)
+        .filter((s): s is number => s !== null)
+        .map((side) => Math.floor(side / SIDES) + 1),
+    ),
+  ];
+  return `${shown.length > 1 ? `Pages ${shown[0]}–${shown[1]}` : `Page ${shown[0]}`} / ${pages}`;
 }
 
 /** Number of cards that would be removed by changing the number of pages. */

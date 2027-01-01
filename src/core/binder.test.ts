@@ -106,11 +106,12 @@ describe('spreads', () => {
     expect(spreadCount(1)).toBe(2);
     expect(spreadCount(20)).toBe(21);
   });
-  it('names the page sides showing, and the page count', () => {
-    expect(pageLabel(0, 20)).toBe('Page 1 front — 20 pages');
-    expect(pageLabel(1, 20)).toBe('Page 1 back · Page 2 front — 20 pages');
-    expect(pageLabel(20, 20)).toBe('Page 20 back — 20 pages');
-    expect(pageLabel(0, 1)).toBe('Page 1 front — 1 page');
+  it('labels the pages showing and the page count', () => {
+    expect(pageLabel(0, 20)).toBe('Page 1 / 20');
+    expect(pageLabel(1, 20)).toBe('Pages 1–2 / 20');
+    expect(pageLabel(10, 20)).toBe('Pages 10–11 / 20');
+    expect(pageLabel(20, 20)).toBe('Page 20 / 20');
+    expect(pageLabel(1, 1)).toBe('Page 1 / 1');
   });
 });
 
