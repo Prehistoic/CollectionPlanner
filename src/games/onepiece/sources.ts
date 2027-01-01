@@ -13,10 +13,10 @@ import type { ArtKind, Card, Prices } from '../../core/types';
 import type { DownloadProgress } from '../types';
 import { isDesktop } from '../../storage/files';
 
-export const RECORDS_ORIGIN = 'https://optcgrecords.com';
+const RECORDS_ORIGIN = 'https://optcgrecords.com';
 const API = `${RECORDS_ORIGIN}/api/cards`;
 const PAGE_SIZE = 100;
-const MAX_PAGES = 200;
+const MAX_DOWNLOAD_PAGES = 200;
 const CONCURRENCY = 2;
 const PRICE_URLS = ['allSetCards', 'allSTCards', 'allPromoCards'].map(
   (n) => `https://optcgapi.com/api/${n}/`,
@@ -118,7 +118,7 @@ export async function fetchCards(
   const first = await get(1);
   if (!Array.isArray(first.data) || typeof first.meta?.total !== 'number')
     throw new Error('Unexpected card data');
-  const pages = Math.min(Math.ceil(first.meta.total / PAGE_SIZE), MAX_PAGES);
+  const pages = Math.min(Math.ceil(first.meta.total / PAGE_SIZE), MAX_DOWNLOAD_PAGES);
   total = pages;
   downloaded.set(1, first.data);
   report();

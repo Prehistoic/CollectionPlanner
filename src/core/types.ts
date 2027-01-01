@@ -1,5 +1,3 @@
-export type Language = 'EN' | 'JP' | 'CN' | 'FR';
-
 /** `standard`: the base art; `alternate`: an alternate art (parallel); `reprint`: a reprint in another product. */
 export type ArtKind = 'standard' | 'alternate' | 'reprint';
 

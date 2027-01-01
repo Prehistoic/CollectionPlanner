@@ -64,7 +64,7 @@ function downloadCards(game: Game, onProgress: (p: DownloadProgress) => void): P
   return run(onProgress);
 }
 
-export function progressText({ done, total, waiting }: DownloadProgress): string {
+function progressText({ done, total, waiting }: DownloadProgress): string {
   const base = `Downloading cards… ${done}/${total}`;
   return waiting
     ? `${base} — the card database is limiting requests, resuming in ${waiting}s`
