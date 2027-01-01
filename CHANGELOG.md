@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The window no longer opens as a white rectangle that then grows: it starts hidden and maximized, with the dark background, and is shown once the app is painted.
+
 ## 0.1.1 - 2027-01-01
 
 - Leaving a collection with unsaved changes now asks to Cancel or Discard changes, as in AlmanaTCG.
