@@ -62,6 +62,7 @@ export function toCard(raw: unknown): Card | undefined {
 }
 
 const MAX_ATTEMPTS = 8;
+const NETWORK_RETRY_SECONDS = 5;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Seconds to wait before retrying, from a `Retry-After` header (default 20, at most 60). */
@@ -77,11 +78,21 @@ interface Deps {
   onWait?: (seconds: number) => void;
 }
 
-/** GET a JSON document; waits and retries when the server is rate limiting (429) or failing (5xx). */
+/** GET a JSON document; waits and retries on a network error, rate limiting (429) or a 5xx. */
 export async function getJson(url: string, deps: Deps = {}): Promise<unknown> {
   const { doFetch = fetch, wait = sleep, onWait } = deps;
   for (let attempt = 1; ; attempt++) {
-    const res = await doFetch(url, { signal: AbortSignal.timeout(60_000) });
+    let res: Response;
+    try {
+      res = await doFetch(url, { signal: AbortSignal.timeout(60_000) });
+    } catch (e) {
+      // A network error or a timeout: worth a few more tries before giving up.
+      if (attempt >= MAX_ATTEMPTS) throw e;
+      onWait?.(NETWORK_RETRY_SECONDS);
+      await wait(NETWORK_RETRY_SECONDS * 1000);
+      onWait?.(0);
+      continue;
+    }
     if (res.ok) return res.json();
     const retryable = res.status === 429 || res.status >= 500;
     if (!retryable || attempt >= MAX_ATTEMPTS) throw new Error(`${url}: HTTP ${res.status}`);
@@ -124,12 +135,19 @@ export async function fetchCards(
   report();
 
   const todo = Array.from({ length: pages }, (_, i) => i + 1).filter((p) => !downloaded.has(p));
+  // When one worker fails the others stop, so a retry does not overlap with leftover requests.
+  let failed = false;
   const worker = async () => {
-    for (let page = todo.shift(); page !== undefined; page = todo.shift()) {
-      const body = await get(page);
-      if (!Array.isArray(body.data)) throw new Error(`Unexpected card data on page ${page}`);
-      downloaded.set(page, body.data);
-      report();
+    try {
+      for (let page = todo.shift(); page !== undefined && !failed; page = todo.shift()) {
+        const body = await get(page);
+        if (!Array.isArray(body.data)) throw new Error(`Unexpected card data on page ${page}`);
+        downloaded.set(page, body.data);
+        report();
+      }
+    } catch (e) {
+      failed = true;
+      throw e;
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
@@ -162,7 +180,7 @@ export async function fetchPrices(): Promise<Prices> {
   const doFetch = isDesktop() ? (await import('@tauri-apps/plugin-http')).fetch : fetch;
   const settled = await Promise.allSettled(
     PRICE_URLS.map(async (u) => {
-      const res = await doFetch(u);
+      const res = await doFetch(u, { signal: AbortSignal.timeout(60_000) });
       if (!res.ok) throw new Error(`${u}: HTTP ${res.status}`);
       return res.json() as Promise<unknown>;
     }),

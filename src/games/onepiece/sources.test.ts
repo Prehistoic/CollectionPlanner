@@ -76,6 +76,18 @@ describe('getJson', () => {
     );
     expect(calls).toBe(8);
   });
+  it('retries a network error and gives up after too many attempts', async () => {
+    let calls = 0;
+    const flaky = (async () => {
+      if (calls++ === 0) throw new TypeError('network');
+      return reply(200, { ok: 1 });
+    }) as unknown as typeof fetch;
+    expect(await getJson('u', { doFetch: flaky, wait: async () => {} })).toEqual({ ok: 1 });
+    calls = 0;
+    const down = (async () => (calls++, Promise.reject(new TypeError('network')))) as typeof fetch;
+    await expect(getJson('u', { doFetch: down, wait: async () => {} })).rejects.toThrow('network');
+    expect(calls).toBe(8);
+  });
   it('bounds the delay', () => {
     expect(retryDelay(null)).toBe(20);
     expect(retryDelay('500')).toBe(60);
