@@ -1,5 +1,8 @@
 export type Language = 'EN' | 'JP' | 'CN' | 'FR';
 
+/** `standard`: the base art; `alternate`: an alternate art (parallel); `reprint`: a reprint in another product. */
+export type ArtKind = 'standard' | 'alternate' | 'reprint';
+
 /** One print of a card: a card number, an artwork and a language. */
 export interface Card {
   /** Unique id of the print, e.g. `OP01-077_p1`. */
@@ -12,6 +15,7 @@ export interface Card {
   rarity: string;
   /** Special rarities of the print, e.g. `['SP']` or `['MANGA']`. */
   special: string[];
+  art: ArtKind;
   /** Language printed on the card (`EN`, `JP`, `CN`, `FR`). */
   language: string;
   type: string;

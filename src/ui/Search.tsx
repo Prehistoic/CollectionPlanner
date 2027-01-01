@@ -1,12 +1,18 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { clearSlot } from '../core/binder';
 import { isActive, NO_FILTERS, searchCards, type Filters, type SearchIndex } from '../core/search';
-import type { Card, Collection } from '../core/types';
+import type { ArtKind, Card, Collection } from '../core/types';
 import type { Game } from '../games/types';
 import { CardView } from './CardView';
 import { afterDrag } from './drag';
 
 const CHUNK = 90;
+
+const ART_FILTERS: { value: ArtKind; label: string; title: string }[] = [
+  { value: 'standard', label: 'Standard', title: 'The base art of each card' },
+  { value: 'alternate', label: 'Alt art', title: 'Alternate arts (parallels)' },
+  { value: 'reprint', label: 'Reprint', title: 'Reprints in another product' },
+];
 
 interface Props {
   game: Game;
@@ -106,6 +112,19 @@ export function Search({ game, index, collection, onChange, onHover }: Props) {
               aria-pressed={filters.colors.includes(c.name)}
               onClick={() => update({ colors: toggle(filters.colors, c.name) })}
             />
+          ))}
+        </div>
+        <div className="chips">
+          {ART_FILTERS.map((a) => (
+            <button
+              key={a.value}
+              className={filters.art === a.value ? 'chip on' : 'chip'}
+              aria-pressed={filters.art === a.value}
+              title={a.title}
+              onClick={() => update({ art: filters.art === a.value ? '' : a.value })}
+            >
+              {a.label}
+            </button>
           ))}
         </div>
       </div>

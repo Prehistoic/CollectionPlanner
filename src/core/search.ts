@@ -1,4 +1,4 @@
-import type { Card } from './types';
+import type { ArtKind, Card } from './types';
 
 const VARIANT = /^(.*?)(?:_([a-z])(\d+))?$/i;
 
@@ -26,6 +26,8 @@ export interface Filters {
   type: string;
   /** A base rarity (`SR`) or a special one (`SP`). */
   rarity: string;
+  /** Empty = any art. */
+  art: ArtKind | '';
   /** A card matches when it has at least one of these colours. */
   colors: string[];
 }
@@ -35,12 +37,18 @@ export const NO_FILTERS: Filters = {
   set: '',
   type: '',
   rarity: '',
+  art: '',
   colors: [],
 };
 
 /** True when the user has asked for something: a query or at least one filter. */
 export const isActive = (f: Filters): boolean =>
-  f.query.trim() !== '' || f.set !== '' || f.type !== '' || f.rarity !== '' || f.colors.length > 0;
+  f.query.trim() !== '' ||
+  f.set !== '' ||
+  f.type !== '' ||
+  f.rarity !== '' ||
+  f.art !== '' ||
+  f.colors.length > 0;
 
 const naturalCompare = new Intl.Collator('en', { numeric: true }).compare;
 
@@ -66,6 +74,7 @@ export function searchCards(index: SearchIndex, filters: Filters): Card[] {
     if (filters.type && card.type !== filters.type) continue;
     if (filters.rarity && card.rarity !== filters.rarity && !card.special.includes(filters.rarity))
       continue;
+    if (filters.art && card.art !== filters.art) continue;
     if (filters.colors.length && !card.colors.some((c) => filters.colors.includes(c))) continue;
     const hay = index.haystacks[i];
     if (terms.every((t) => hay.includes(t))) out.push(card);

@@ -25,6 +25,7 @@ const card = (id: string): Card => ({
   set: 'OP-01',
   rarity: 'SR',
   special: ['SP'],
+  art: 'standard',
   language: 'EN',
   type: 'Character',
   colors: ['Blue'],

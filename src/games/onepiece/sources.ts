@@ -9,7 +9,7 @@
  *
  * One Piece Card Game is a trademark of Bandai; this app is unofficial.
  */
-import type { Card, Prices } from '../../core/types';
+import type { ArtKind, Card, Prices } from '../../core/types';
 import type { DownloadProgress } from '../types';
 import { isDesktop } from '../../storage/files';
 
@@ -24,6 +24,12 @@ const PRICE_URLS = ['allSetCards', 'allSTCards', 'allPromoCards'].map(
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
+
+/** `artVariant` is null for the base print, `p1`, `p2`… for alternate arts and `r1`… for reprints. */
+export function artKind(variant: unknown): ArtKind {
+  if (typeof variant !== 'string' || !variant) return 'standard';
+  return variant.startsWith('r') ? 'reprint' : 'alternate';
+}
 
 /** Keeps the deck-building cards only (no DON!! cards or trophies) and the fields the app needs. */
 export function toCard(raw: unknown): Card | undefined {
@@ -44,6 +50,7 @@ export function toCard(raw: unknown): Card | undefined {
     special: Array.isArray(raw.specialRarities)
       ? raw.specialRarities.filter((r): r is string => typeof r === 'string')
       : [],
+    art: artKind(raw.artVariant),
     language: str(raw.language) ?? 'EN',
     type,
     colors: Array.isArray(raw.colors)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fetchCards, getJson, retryDelay, toCard, toPrices } from './sources';
+import { artKind, fetchCards, getJson, retryDelay, toCard, toPrices } from './sources';
 
 const raw = {
   id: 'OP01-077_p9',
@@ -128,5 +128,19 @@ describe('fetchCards', () => {
     const seen: (number | undefined)[] = [];
     await fetchCards((p) => seen.push(p.waiting), { doFetch, wait: async () => {} });
     expect(seen).toContain(20);
+  });
+});
+
+describe('artKind', () => {
+  it('tells standard, alternate and reprint arts apart', () => {
+    expect(artKind(null)).toBe('standard');
+    expect(artKind(undefined)).toBe('standard');
+    expect(artKind('p1')).toBe('alternate');
+    expect(artKind('p12-JP')).toBe('alternate');
+    expect(artKind('r3')).toBe('reprint');
+  });
+  it('is kept on the card', () => {
+    expect(toCard({ ...raw, artVariant: 'p2' })?.art).toBe('alternate');
+    expect(toCard(raw)?.art).toBe('standard');
   });
 });

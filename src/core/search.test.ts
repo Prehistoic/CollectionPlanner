@@ -13,6 +13,7 @@ const card = (
   set: o.set ?? 'OP-01',
   rarity: o.rarity ?? 'UC',
   special: o.special ?? [],
+  art: id.includes('_r') ? 'reprint' : id.includes('_p') ? 'alternate' : 'standard',
   language: o.language ?? 'EN',
   type: o.type ?? 'Character',
   colors: o.colors ?? ['Blue'],
@@ -72,6 +73,17 @@ describe('search', () => {
   });
   it('keeps prints of every language, each in its own language', () => {
     expect(ids({ query: 'perona' })).toContain('OP01-077_p10');
+  });
+  it('filters by art, alone or combined with the rarity (alt arts of a rare)', () => {
+    expect(ids({ art: 'standard' })).toEqual(['OP01-015', 'OP01-077', 'OP10-001']);
+    expect(ids({ art: 'reprint' })).toEqual(['OP01-077_r1']);
+    expect(ids({ art: 'alternate', query: 'perona' })).toEqual([
+      'OP01-077_p1',
+      'OP01-077_p2',
+      'OP01-077_p10',
+    ]);
+    expect(ids({ art: 'alternate', rarity: 'UC' })).toHaveLength(3);
+    expect(ids({ art: 'alternate', rarity: 'SR' })).toEqual([]);
   });
   it('lists the sets in natural order', () => {
     expect(index.sets).toEqual(['OP-01', 'OP-10']);
