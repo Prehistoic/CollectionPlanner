@@ -10,6 +10,7 @@
  * One Piece Card Game is a trademark of Bandai; this app is unofficial.
  */
 import type { Card, Prices } from '../../core/types';
+import type { DownloadProgress } from '../types';
 import { isDesktop } from '../../storage/files';
 
 export const RECORDS_ORIGIN = 'https://optcgrecords.com';
@@ -62,52 +63,76 @@ export function retryDelay(header: string | null): number {
   return Number.isFinite(n) && n > 0 ? Math.min(n, 60) : 20;
 }
 
+interface Deps {
+  doFetch?: typeof fetch;
+  wait?: (ms: number) => Promise<void>;
+  /** Called with the seconds about to be waited, then with 0 when the wait is over. */
+  onWait?: (seconds: number) => void;
+}
+
 /** GET a JSON document; waits and retries when the server is rate limiting (429) or failing (5xx). */
-export async function getJson(
-  url: string,
-  doFetch: typeof fetch = fetch,
-  wait: (ms: number) => Promise<void> = sleep,
-): Promise<unknown> {
+export async function getJson(url: string, deps: Deps = {}): Promise<unknown> {
+  const { doFetch = fetch, wait = sleep, onWait } = deps;
   for (let attempt = 1; ; attempt++) {
     const res = await doFetch(url, { signal: AbortSignal.timeout(60_000) });
     if (res.ok) return res.json();
     const retryable = res.status === 429 || res.status >= 500;
     if (!retryable || attempt >= MAX_ATTEMPTS) throw new Error(`${url}: HTTP ${res.status}`);
-    await wait(retryDelay(res.headers.get('retry-after')) * 1000);
+    // The browser hides Retry-After from cross-origin scripts, so this is usually the default.
+    const seconds = retryDelay(res.headers.get('retry-after'));
+    onWait?.(seconds);
+    await wait(seconds * 1000);
+    onWait?.(0);
   }
 }
 
+/** Pages already downloaded, kept so that a retry after a failure resumes instead of starting over. */
+const downloaded = new Map<number, unknown[]>();
+
 /** Downloads the whole catalogue, a page of 100 cards at a time. */
 export async function fetchCards(
-  onProgress?: (done: number, total: number) => void,
+  onProgress?: (progress: DownloadProgress) => void,
+  deps: Deps = {},
 ): Promise<Card[]> {
-  const first = (await getJson(`${API}?limit=${PAGE_SIZE}&page=1`)) as {
-    data?: unknown[];
-    meta?: { total?: number };
-  };
-  const total = first.meta?.total;
-  if (!Array.isArray(first.data) || typeof total !== 'number')
+  let total = 1;
+  let waiting = 0;
+  const report = () =>
+    onProgress?.({ done: downloaded.size, total, ...(waiting ? { waiting } : {}) });
+  const get = (page: number) =>
+    getJson(`${API}?limit=${PAGE_SIZE}&page=${page}`, {
+      ...deps,
+      onWait: (s) => {
+        waiting = s;
+        report();
+        deps.onWait?.(s);
+      },
+    }) as Promise<{ data?: unknown[]; meta?: { total?: number } }>;
+
+  const first = await get(1);
+  if (!Array.isArray(first.data) || typeof first.meta?.total !== 'number')
     throw new Error('Unexpected card data');
-  const pages = Math.min(Math.ceil(total / PAGE_SIZE), MAX_PAGES);
-  const results: unknown[][] = [first.data];
-  let next = 2;
-  onProgress?.(1, pages);
+  const pages = Math.min(Math.ceil(first.meta.total / PAGE_SIZE), MAX_PAGES);
+  total = pages;
+  downloaded.set(1, first.data);
+  report();
+
+  const todo = Array.from({ length: pages }, (_, i) => i + 1).filter((p) => !downloaded.has(p));
   const worker = async () => {
-    while (next <= pages) {
-      const page = next++;
-      const body = (await getJson(`${API}?limit=${PAGE_SIZE}&page=${page}`)) as {
-        data?: unknown[];
-      };
+    for (let page = todo.shift(); page !== undefined; page = todo.shift()) {
+      const body = await get(page);
       if (!Array.isArray(body.data)) throw new Error(`Unexpected card data on page ${page}`);
-      results[page - 1] = body.data;
-      onProgress?.(results.filter(Boolean).length, pages);
+      downloaded.set(page, body.data);
+      report();
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-  return results
+
+  const cards = Array.from({ length: pages }, (_, i) => downloaded.get(i + 1) ?? [])
     .flat()
     .map(toCard)
     .filter((c): c is Card => c !== undefined);
+  downloaded.clear();
+  return cards;
 }
 
 /** Lowest TCGplayer listing per print id from one optcgapi list. */

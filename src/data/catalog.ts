@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { buildIndex, type SearchIndex } from '../core/search';
 import type { Card, Prices } from '../core/types';
-import type { Game } from '../games/types';
+import type { DownloadProgress, Game } from '../games/types';
 import { getStore } from '../storage/files';
+import { sharedTask } from './shared';
 
 const CARDS_TTL = 7 * 24 * 3600 * 1000;
 const PRICES_TTL = 24 * 3600 * 1000;
@@ -42,7 +43,7 @@ async function writeCache<T>(path: string, data: T): Promise<void> {
 
 export type Catalog =
   | { status: 'loading'; progress: string }
-  | { status: 'error'; message: string }
+  | { status: 'error'; message: string; retry: () => void }
   | {
       status: 'ready';
       index: SearchIndex;
@@ -51,11 +52,31 @@ export type Catalog =
       pricesError?: string;
     };
 
+const downloads = new Map<string, ReturnType<typeof sharedTask<Card[], DownloadProgress>>>();
+
+/** One card download per game at a time, whoever asks (see sharedTask). */
+function downloadCards(game: Game, onProgress: (p: DownloadProgress) => void): Promise<Card[]> {
+  let run = downloads.get(game.id);
+  if (!run) {
+    run = sharedTask<Card[], DownloadProgress>((notify) => game.fetchCards(notify));
+    downloads.set(game.id, run);
+  }
+  return run(onProgress);
+}
+
+export function progressText({ done, total, waiting }: DownloadProgress): string {
+  const base = `Downloading cards… ${done}/${total}`;
+  return waiting
+    ? `${base} — the card database is limiting requests, resuming in ${waiting}s`
+    : base;
+}
+
 export type ReadyCatalog = Extract<Catalog, { status: 'ready' }>;
 
 /** Loads the cards and prices of a game (from the local cache when fresh enough). */
 export function useCatalog(game: Game): Catalog {
   const [state, setState] = useState<Catalog>({ status: 'loading', progress: 'Starting…' });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -67,8 +88,8 @@ export function useCatalog(game: Game): Catalog {
         let cards = await readCache<Card[]>(cardsFile);
         if (!cards || Date.now() - cards.fetchedAt > CARDS_TTL) {
           try {
-            const data = await game.fetchCards((done, total) =>
-              set({ status: 'loading', progress: `Downloading cards… ${done}/${total}` }),
+            const data = await downloadCards(game, (p) =>
+              set({ status: 'loading', progress: progressText(p) }),
             );
             cards = { version: CACHE_VERSION, fetchedAt: Date.now(), data };
             await writeCache(cardsFile, data);
@@ -99,13 +120,20 @@ export function useCatalog(game: Game): Catalog {
           pricesError,
         });
       } catch (e) {
-        set({ status: 'error', message: e instanceof Error ? e.message : String(e) });
+        set({
+          status: 'error',
+          message: e instanceof Error ? e.message : String(e),
+          retry: () => {
+            setState({ status: 'loading', progress: 'Starting…' });
+            setAttempt((n) => n + 1);
+          },
+        });
       }
     })();
     return () => {
       alive = false;
     };
-  }, [game]);
+  }, [game, attempt]);
 
   return state;
 }

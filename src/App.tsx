@@ -25,7 +25,7 @@ function GameScreen({ game, onExit }: { game: Game; onExit: () => void }) {
         <p className="muted">{catalog.message}</p>
         <div className="row">
           <button onClick={onExit}>Back</button>
-          <button className="primary" onClick={() => location.reload()}>
+          <button className="primary" onClick={catalog.retry}>
             Retry
           </button>
         </div>

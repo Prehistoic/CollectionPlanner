@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getJson, retryDelay, toCard, toPrices } from './sources';
+import { fetchCards, getJson, retryDelay, toCard, toPrices } from './sources';
 
 const raw = {
   id: 'OP01-077_p9',
@@ -58,23 +58,75 @@ describe('getJson', () => {
     const responses = [reply(429, {}, '7'), reply(200, { ok: 1 })];
     const waits: number[] = [];
     const doFetch = (async () => responses.shift()!) as unknown as typeof fetch;
-    const json = await getJson('u', doFetch, async (ms) => void waits.push(ms));
+    const json = await getJson('u', { doFetch, wait: async (ms) => void waits.push(ms) });
     expect(json).toEqual({ ok: 1 });
     expect(waits).toEqual([7000]);
   });
   it('does not retry a client error and gives up after too many attempts', async () => {
     let calls = 0;
     const notFound = (async () => (calls++, reply(404))) as unknown as typeof fetch;
-    await expect(getJson('u', notFound, async () => {})).rejects.toThrow('HTTP 404');
+    await expect(getJson('u', { doFetch: notFound, wait: async () => {} })).rejects.toThrow(
+      'HTTP 404',
+    );
     expect(calls).toBe(1);
     calls = 0;
     const limited = (async () => (calls++, reply(429))) as unknown as typeof fetch;
-    await expect(getJson('u', limited, async () => {})).rejects.toThrow('HTTP 429');
+    await expect(getJson('u', { doFetch: limited, wait: async () => {} })).rejects.toThrow(
+      'HTTP 429',
+    );
     expect(calls).toBe(8);
   });
   it('bounds the delay', () => {
     expect(retryDelay(null)).toBe(20);
     expect(retryDelay('500')).toBe(60);
     expect(retryDelay('3')).toBe(3);
+  });
+});
+
+describe('getJson waiting', () => {
+  it('reports the wait so the screen does not look frozen', async () => {
+    const responses = [new Response('{}', { status: 429 }), new Response('{"a":1}')];
+    const doFetch = (async () => responses.shift()!) as unknown as typeof fetch;
+    const seen: number[] = [];
+    await getJson('u', { doFetch, wait: async () => {}, onWait: (s) => seen.push(s) });
+    expect(seen).toEqual([20, 0]);
+  });
+});
+
+describe('fetchCards', () => {
+  const card = (id: string) => ({ id, code: id, name: id, type: 'Character', image: `/i/${id}` });
+  const page = (n: number) => ({
+    data: [card(`P${n}-1`)],
+    meta: { total: 250 },
+  });
+
+  it('resumes after a failure without downloading the finished pages again', async () => {
+    const asked: number[] = [];
+    let failPage3 = true;
+    const doFetch = (async (url: string) => {
+      const n = Number(new URL(url).searchParams.get('page'));
+      asked.push(n);
+      if (n === 3 && failPage3) return new Response('{}', { status: 404 });
+      return new Response(JSON.stringify(page(n)));
+    }) as unknown as typeof fetch;
+
+    await expect(fetchCards(undefined, { doFetch, wait: async () => {} })).rejects.toThrow('404');
+    failPage3 = false;
+    asked.length = 0;
+    const cards = await fetchCards(undefined, { doFetch, wait: async () => {} });
+    expect(asked).toEqual([1, 3]); // page 1 again for the total, then only the missing page
+    expect(cards.map((c) => c.id)).toEqual(['P1-1', 'P2-1', 'P3-1']);
+  });
+
+  it('reports the seconds left while rate limited', async () => {
+    const responses = [new Response('{}', { status: 429 })];
+    const doFetch = (async (url: string) =>
+      responses.shift() ??
+      new Response(
+        JSON.stringify(page(Number(new URL(url).searchParams.get('page')))),
+      )) as unknown as typeof fetch;
+    const seen: (number | undefined)[] = [];
+    await fetchCards((p) => seen.push(p.waiting), { doFetch, wait: async () => {} });
+    expect(seen).toContain(20);
   });
 });

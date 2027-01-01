@@ -1,5 +1,12 @@
 import type { Card, Prices } from '../core/types';
 
+/** Progress of the card download; `waiting` is the seconds left while the source rate limits us. */
+export interface DownloadProgress {
+  done: number;
+  total: number;
+  waiting?: number;
+}
+
 export interface GameColor {
   name: string;
   /** Colour of the round filter button. */
@@ -16,6 +23,6 @@ export interface Game {
   types: string[];
   rarities: string[];
   colors: GameColor[];
-  fetchCards(onProgress?: (done: number, total: number) => void): Promise<Card[]>;
+  fetchCards(onProgress?: (progress: DownloadProgress) => void): Promise<Card[]>;
   fetchPrices(): Promise<Prices>;
 }
