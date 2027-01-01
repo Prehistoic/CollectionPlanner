@@ -52,11 +52,11 @@ export function Planner({
     };
   }, [collectionId, game.id]);
 
-  const change = (next: Collection) => {
+  const change = useCallback((next: Collection) => {
     setCollection(next);
     setDirty(true);
     setError('');
-  };
+  }, []);
 
   const save = useCallback(async (): Promise<boolean> => {
     if (!collection || !dirty) return true;
