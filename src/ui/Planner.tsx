@@ -122,7 +122,7 @@ export function Planner({
     }
   };
 
-  const { total, unpriced } = totalValue(collection, catalog.byId, catalog.prices);
+  const { total, unpriced } = totalValue(collection, catalog.prices);
   return (
     <div className="screen">
       <header className="topbar">
@@ -169,13 +169,7 @@ export function Planner({
         </div>
       </header>
       <div className="planner">
-        <Binder
-          game={game}
-          collection={collection}
-          byId={catalog.byId}
-          onChange={change}
-          onHover={onHover}
-        />
+        <Binder collection={collection} byId={catalog.byId} onChange={change} onHover={onHover} />
         <Search
           game={game}
           index={catalog.index}

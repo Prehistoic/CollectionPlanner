@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   clearSlot,
-  coverSlot,
-  priceFor,
-  slotLang,
+  coverCardId,
   createCollection,
   filledCount,
   isCollection,
@@ -79,29 +77,15 @@ describe('slot operations', () => {
     expect(clearSlot(c, -1)).toBe(c);
   });
   it('finds the cover', () => {
-    expect(coverSlot(placeCard(make(), 7, 'Z', 'JP'))).toEqual({ cardId: 'Z', lang: 'JP' });
+    expect(coverCardId(placeCard(make(), 7, 'Z'))).toBe('Z');
   });
 });
 
 describe('value', () => {
-  const byId = new Map([
-    ['A', { ...card('A'), language: 'EN' }],
-    ['B', { ...card('B'), language: 'EN' }],
-    ['C', { ...card('C'), language: 'EN' }],
-  ]);
   it('sums known prices and counts the unpriced cards', () => {
     let c = make();
     c = placeCard(placeCard(placeCard(c, 0, 'A'), 1, 'B'), 2, 'C');
-    expect(totalValue(c, byId, { A: 1.5, B: 2 })).toEqual({ total: 3.5, unpriced: 1 });
-  });
-  it('has no price for the Japanese or Chinese version of a card', () => {
-    const a = byId.get('A')!;
-    expect(priceFor(a, 'EN', { A: 1.5 })).toBe(1.5);
-    expect(priceFor(a, 'JP', { A: 1.5 })).toBeUndefined();
-    const c = placeCard(placeCard(make(), 0, 'A', 'EN'), 1, 'A', 'JP');
-    expect(totalValue(c, byId, { A: 1.5 })).toEqual({ total: 1.5, unpriced: 1 });
-    expect(slotLang({ cardId: 'A' }, a)).toBe('EN');
-    expect(slotLang({ cardId: 'A', lang: 'CN' }, a)).toBe('CN');
+    expect(totalValue(c, { A: 1.5, B: 2 })).toEqual({ total: 3.5, unpriced: 1 });
   });
 });
 
@@ -160,16 +144,16 @@ describe('isCollection', () => {
 describe('tooltipLines', () => {
   const perona: Card = { ...card('OP01-077'), name: 'Perona', rarity: 'UC', special: [] };
   it('shows name, set/rarity/language, a gap, then the TCGplayer price', () => {
-    expect(tooltipLines(perona, 'EN', 0.39)).toEqual([
+    expect(tooltipLines(perona, 0.39)).toEqual([
       'Perona',
       'OP-01 · UC · EN',
       '',
       'TCGplayer: $0.39',
     ]);
-    expect(tooltipLines(perona, 'JP', undefined).at(-1)).toBe('TCGplayer: N/A');
+    expect(tooltipLines(perona, undefined).at(-1)).toBe('TCGplayer: N/A');
   });
   it('shows special rarities', () => {
-    expect(tooltipLines({ ...perona, rarity: 'SR', special: ['SP'] }, 'EN', 1)[1]).toBe(
+    expect(tooltipLines({ ...perona, rarity: 'SR', special: ['SP'] }, 1)[1]).toBe(
       'OP-01 · SR SP · EN',
     );
   });

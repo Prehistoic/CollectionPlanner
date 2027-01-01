@@ -4,25 +4,23 @@ import {
   pageLabel,
   placeCard,
   pocketsPerPage,
-  slotLang,
   spreadCount,
   spreadPages,
   swapSlots,
 } from '../core/binder';
 import type { Card, Collection } from '../core/types';
-import type { Game } from '../games/types';
 import { nextZoom } from '../core/zoom';
 import { CardView } from './CardView';
+import { afterDrag } from './drag';
 
 interface Props {
-  game: Game;
   collection: Collection;
   byId: Map<string, Card>;
   onChange: (c: Collection) => void;
-  onHover: (e: React.MouseEvent | null, card: Card, lang: string) => void;
+  onHover: (e: React.MouseEvent | null, card: Card) => void;
 }
 
-export function Binder({ game, collection, byId, onChange, onHover }: Props) {
+export function Binder({ collection, byId, onChange, onHover }: Props) {
   const [requested, setSpread] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [over, setOver] = useState<number | null>(null);
@@ -51,9 +49,9 @@ export function Binder({ game, collection, byId, onChange, onHover }: Props) {
     setOver(null);
     const cardId = e.dataTransfer.getData('text/card');
     const from = e.dataTransfer.getData('text/slot');
-    const lang = e.dataTransfer.getData('text/lang') || undefined;
-    if (cardId && byId.has(cardId)) onChange(placeCard(collection, index, cardId, lang));
-    else if (from !== '') onChange(swapSlots(collection, Number(from), index));
+    // Applied once the drag has ended (see drag.ts).
+    if (cardId && byId.has(cardId)) afterDrag(() => onChange(placeCard(collection, index, cardId)));
+    else if (from !== '') afterDrag(() => onChange(swapSlots(collection, Number(from), index)));
   };
 
   const go = (d: number) => setSpread(Math.min(total - 1, Math.max(0, spread + d)));
@@ -78,7 +76,6 @@ export function Binder({ game, collection, byId, onChange, onHover }: Props) {
             const index = p * per + i;
             const slot = collection.slots[index];
             const card = slot ? byId.get(slot.cardId) : undefined;
-            const lang = slot && card ? slotLang(slot, card) : '';
             return (
               <div
                 key={index}
@@ -93,8 +90,6 @@ export function Binder({ game, collection, byId, onChange, onHover }: Props) {
                 {card && (
                   <CardView
                     card={card}
-                    lang={lang}
-                    src={game.imageFor(card, lang)}
                     draggable
                     onHover={onHover}
                     onDragStart={(e) => {

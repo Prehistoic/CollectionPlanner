@@ -12,7 +12,7 @@ export interface Card {
   rarity: string;
   /** Special rarities of the print, e.g. `['SP']` or `['MANGA']`. */
   special: string[];
-  /** Language printed on this print (the others are versions of the same artwork). */
+  /** Language printed on the card (`EN`, `JP`, `CN`, `FR`). */
   language: string;
   type: string;
   /** Card colours, e.g. `['Red', 'Green']`. */
@@ -28,8 +28,6 @@ export type Prices = Record<string, number>;
 
 export interface Slot {
   cardId: string;
-  /** Language version of the card; the print's own language when absent. */
-  lang?: string;
 }
 
 export interface Collection {

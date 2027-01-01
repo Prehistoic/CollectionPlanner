@@ -7,7 +7,7 @@ import { getStore } from '../storage/files';
 const CARDS_TTL = 7 * 24 * 3600 * 1000;
 const PRICES_TTL = 24 * 3600 * 1000;
 /** Bump when the shape of the cached cards changes: older caches are then downloaded again. */
-const CACHE_VERSION = 2;
+export const CACHE_VERSION = 3;
 
 interface Cached<T> {
   version: number;
@@ -15,12 +15,16 @@ interface Cached<T> {
   data: T;
 }
 
+/** Reads a cache file; a cache written by an older version of the app is ignored (and refetched). */
+export function parseCache<T>(text: string | null): Cached<T> | undefined {
+  if (!text) return undefined;
+  const v = JSON.parse(text) as Cached<T>;
+  return v.version === CACHE_VERSION && typeof v.fetchedAt === 'number' && v.data ? v : undefined;
+}
+
 async function readCache<T>(path: string): Promise<Cached<T> | undefined> {
   try {
-    const text = await (await getStore()).read(path);
-    if (!text) return undefined;
-    const v = JSON.parse(text) as Cached<T>;
-    return v.version === CACHE_VERSION && typeof v.fetchedAt === 'number' && v.data ? v : undefined;
+    return parseCache<T>(await (await getStore()).read(path));
   } catch (e) {
     console.warn(`Unreadable cache ${path}`, e);
     return undefined;

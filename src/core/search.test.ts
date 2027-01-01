@@ -36,9 +36,7 @@ const cards = [
 ];
 const index = buildIndex(cards);
 const f = (o: Partial<Filters>): Filters => ({ ...NO_FILTERS, ...o });
-const versions = (c: Card) => (c.language === 'EN' ? ['EN', 'JP', 'CN'] : [c.language]);
-const hits = (o: Partial<Filters>) => searchCards(index, f(o), versions);
-const ids = (o: Partial<Filters>) => hits(o).map((h) => h.card.id);
+const ids = (o: Partial<Filters>) => searchCards(index, f(o)).map((c) => c.id);
 
 describe('search', () => {
   it('returns nothing until a query or a filter is given', () => {
@@ -72,14 +70,8 @@ describe('search', () => {
     expect(ids({ rarity: 'SP' })).toEqual(['OP10-001']);
     expect(ids({ rarity: 'UC', set: 'OP-10' })).toEqual([]);
   });
-  it('shows versions: every EN print in the language, plus the prints of that language', () => {
-    const jp = hits({ language: 'JP' });
-    expect(jp.map((h) => h.card.id)).toContain('OP01-077');
-    expect(jp.map((h) => h.card.id)).toContain('OP01-077_p10');
-    expect(jp.every((h) => h.lang === 'JP')).toBe(true);
-    expect(hits({ language: 'FR' })).toEqual([]);
-    expect(hits({ query: 'chopper' })[0].lang).toBe('EN');
-    expect(hits({ query: 'perona' }).find((h) => h.card.id === 'OP01-077_p10')?.lang).toBe('JP');
+  it('keeps prints of every language, each in its own language', () => {
+    expect(ids({ query: 'perona' })).toContain('OP01-077_p10');
   });
   it('lists the sets in natural order', () => {
     expect(index.sets).toEqual(['OP-01', 'OP-10']);

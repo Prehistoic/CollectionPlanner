@@ -1,4 +1,4 @@
-import type { Card, Collection, Prices, Slot } from './types';
+import type { Card, Collection, Prices } from './types';
 
 export interface PocketLayout {
   cols: number;
@@ -59,10 +59,10 @@ const inRange = (c: Collection, index: number) =>
   Number.isInteger(index) && index >= 0 && index < c.slots.length;
 
 /** Puts a card in a slot, replacing what was there. */
-export function placeCard(c: Collection, index: number, cardId: string, lang?: string): Collection {
+export function placeCard(c: Collection, index: number, cardId: string): Collection {
   if (!inRange(c, index)) return c;
   const slots = c.slots.slice();
-  slots[index] = lang ? { cardId, lang } : { cardId };
+  slots[index] = { cardId };
   return { ...c, slots };
 }
 
@@ -83,29 +83,16 @@ export function swapSlots(c: Collection, a: number, b: number): Collection {
 
 export const filledCount = (c: Collection): number => c.slots.filter(Boolean).length;
 
-/** Language a slot shows: the chosen version, or the print's own language. */
-export const slotLang = (slot: Slot, card: Card): string => slot.lang ?? card.language;
-
 /**
- * Lowest TCGplayer price of a card in a language. Prices exist for the English prints only:
- * TCGplayer does not sell the Japanese or Chinese versions.
+ * Sum of the known lowest prices of the cards in the binder, and how many cards had none.
+ * Only English prints are sold on TCGplayer; the Japanese and Chinese ones have no price.
  */
-export function priceFor(card: Card, lang: string, prices: Prices): number | undefined {
-  return lang === card.language ? prices[card.id] : undefined;
-}
-
-/** Sum of the known lowest prices of the cards in the binder, and how many cards had none. */
-export function totalValue(
-  c: Collection,
-  byId: Map<string, Card>,
-  prices: Prices,
-): { total: number; unpriced: number } {
+export function totalValue(c: Collection, prices: Prices): { total: number; unpriced: number } {
   let total = 0;
   let unpriced = 0;
   for (const s of c.slots) {
     if (!s) continue;
-    const card = byId.get(s.cardId);
-    const p = card && priceFor(card, slotLang(s, card), prices);
+    const p = prices[s.cardId];
     if (p === undefined) unpriced++;
     else total += p;
   }
@@ -146,8 +133,8 @@ export function resizePages(c: Collection, pages: number): Collection {
 }
 
 /** The first card of the binder, used as the cover of its tile. */
-export function coverSlot(c: Collection): Slot | undefined {
-  return c.slots.find((s): s is Slot => s !== null);
+export function coverCardId(c: Collection): string | undefined {
+  return c.slots.find((s) => s !== null)?.cardId;
 }
 
 export function isCollection(value: unknown): value is Collection {
@@ -163,13 +150,7 @@ export function isCollection(value: unknown): value is Collection {
     int(v.pages) &&
     Array.isArray(v.slots) &&
     v.slots.length === (v.cols as number) * (v.rows as number) * (v.pages as number) &&
-    v.slots.every(
-      (s) =>
-        s === null ||
-        (typeof s === 'object' &&
-          typeof s.cardId === 'string' &&
-          (s.lang === undefined || typeof s.lang === 'string')),
-    ) &&
+    v.slots.every((s) => s === null || (typeof s === 'object' && typeof s.cardId === 'string')) &&
     typeof v.createdAt === 'number' &&
     typeof v.updatedAt === 'number'
   );
@@ -182,10 +163,10 @@ export function money(n: number | undefined): string {
 /** Rarity as shown on the card: `SR`, or `SR SP` for a special print. */
 export const rarityLabel = (card: Card): string => [card.rarity, ...card.special].join(' ');
 
-export function tooltipLines(card: Card, lang: string, price: number | undefined): string[] {
+export function tooltipLines(card: Card, price: number | undefined): string[] {
   return [
     card.name,
-    `${card.set} · ${rarityLabel(card)} · ${lang}`,
+    `${card.set} · ${rarityLabel(card)} · ${card.language}`,
     '',
     `TCGplayer: ${money(price)}`,
   ];

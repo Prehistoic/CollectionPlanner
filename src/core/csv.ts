@@ -1,4 +1,4 @@
-import { pocketsPerPage, priceFor, rarityLabel, slotLang } from './binder';
+import { pocketsPerPage, rarityLabel } from './binder';
 import type { Card, Collection, Prices } from './types';
 
 const HEADER = [
@@ -29,14 +29,13 @@ export function collectionToCsv(c: Collection, byId: Map<string, Card>, prices: 
     if (!slot) return;
     const card = byId.get(slot.cardId);
     const inPage = index % per;
-    const lang = card ? slotLang(slot, card) : (slot.lang ?? '');
-    const price = card ? priceFor(card, lang, prices) : undefined;
+    const price = prices[slot.cardId];
     const fields = [
       String(Math.floor(index / per) + 1),
       String(Math.floor(inPage / c.cols) + 1),
       String((inPage % c.cols) + 1),
       ...(card
-        ? [card.code, card.id, card.name, card.set, rarityLabel(card), lang, card.type]
+        ? [card.code, card.id, card.name, card.set, rarityLabel(card), card.language, card.type]
         : ['', slot.cardId, '(unknown card)', '', '', '', '']),
     ].map(csvField);
     fields.push(price === undefined ? '' : price.toFixed(2));

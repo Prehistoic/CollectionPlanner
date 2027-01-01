@@ -1,16 +1,16 @@
 import { useCallback, useState } from 'react';
 import type { MouseEvent } from 'react';
-import { priceFor, tooltipLines } from '../core/binder';
+import { tooltipLines } from '../core/binder';
 import type { Card, Prices } from '../core/types';
 
 /** Hover tooltip for cards: name, set / rarity / language, then the TCGplayer lowest price. */
 export function useCardTooltip(prices: Prices) {
   const [tip, setTip] = useState<{ lines: string[]; x: number; y: number } | null>(null);
   const onHover = useCallback(
-    (e: MouseEvent | null, card: Card, lang: string) => {
+    (e: MouseEvent | null, card: Card) => {
       if (!e) return setTip(null);
       setTip({
-        lines: tooltipLines(card, lang, priceFor(card, lang, prices)),
+        lines: tooltipLines(card, prices[card.id]),
         x: e.clientX,
         y: e.clientY,
       });
