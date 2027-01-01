@@ -37,7 +37,7 @@ export function Planner({
   const [collection, setCollection] = useState<Collection | null>(null);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
-  const [detail, setDetail] = useState<{ card: Card; index: number } | null>(null);
+  const [detail, setDetail] = useState<{ card: Card; index?: number } | null>(null);
   const [spread, setSpread] = useState(0);
   /** The card being moved, and the pocket it comes from. */
   const [moving, setMoving] = useState<{ card: Card; from: number } | null>(null);
@@ -60,6 +60,7 @@ export function Planner({
     };
   }, [collectionId, game.id]);
 
+  const openFromSearch = useCallback((card: Card) => setDetail({ card }), []);
   const change = useCallback((next: Collection) => {
     setCollection(next);
     setDirty(true);
@@ -235,6 +236,7 @@ export function Planner({
           collection={collection}
           onChange={change}
           onHover={onHover}
+          onOpen={openFromSearch}
         />
       </div>
       {element}
@@ -242,11 +244,15 @@ export function Planner({
         <CardDialog
           card={detail.card}
           price={catalog.prices[detail.card.id]}
-          onMove={() => {
-            setMoving({ card: detail.card, from: detail.index });
-            setDetail(null);
-            setOverview(true);
-          }}
+          onMove={
+            detail.index === undefined
+              ? undefined // a card of the search is not in the binder yet
+              : () => {
+                  setMoving({ card: detail.card, from: detail.index! });
+                  setDetail(null);
+                  setOverview(true);
+                }
+          }
           onClose={() => setDetail(null)}
         />
       )}

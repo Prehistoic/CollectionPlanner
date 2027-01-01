@@ -20,12 +20,21 @@ interface Props {
   collection: Collection;
   onChange: (c: Collection) => void;
   onHover: (e: React.MouseEvent | null, card: Card) => void;
+  /** A card was clicked: show its details. */
+  onOpen: (card: Card) => void;
 }
 
 const toggle = (list: string[], v: string) =>
   list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 
-export const Search = memo(function Search({ game, index, collection, onChange, onHover }: Props) {
+export const Search = memo(function Search({
+  game,
+  index,
+  collection,
+  onChange,
+  onHover,
+  onOpen,
+}: Props) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [shown, setShown] = useState(CHUNK);
   const [over, setOver] = useState(false);
@@ -35,6 +44,13 @@ export const Search = memo(function Search({ game, index, collection, onChange, 
     e.dataTransfer.setData('text/card', card.id);
     e.dataTransfer.effectAllowed = 'copy';
   }, []);
+  const open = useCallback(
+    (_: unknown, card: Card) => {
+      onHover(null, card);
+      onOpen(card);
+    },
+    [onHover, onOpen],
+  );
   const update = (patch: Partial<Filters>) => {
     setFilters((f) => ({ ...f, ...patch }));
     setShown(CHUNK);
@@ -155,7 +171,14 @@ export const Search = memo(function Search({ game, index, collection, onChange, 
         }}
       >
         {results.slice(0, shown).map((card) => (
-          <CardView key={card.id} card={card} draggable onHover={onHover} onDragStart={startDrag} />
+          <CardView
+            key={card.id}
+            card={card}
+            draggable
+            onHover={onHover}
+            onDragStart={startDrag}
+            onClick={open}
+          />
         ))}
       </div>
     </aside>
