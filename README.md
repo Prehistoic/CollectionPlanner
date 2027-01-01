@@ -5,9 +5,10 @@ Desktop app (Tauri 2 + React) to plan a One Piece TCG collection in a binder.
 - First screen: choose the game (One Piece Card Game for now; more can be added as modules in `src/games/`).
 - Then pick a collection or create one (name, pockets per page, number of pages). The number of pockets is fixed after creation; the number of pages can be changed in the planner.
 - Planner: binder on the left (open-book view, mouse wheel zooms, side buttons turn pages), search on the right.
-- Search lists every print of a card, ungrouped (all artworks, EN / JP / CN / FR), with set, type, colour and language filters. Nothing shows until you type or pick a filter. Drag cards into the binder; drag a binder card onto the search panel (or right-click it) to remove it.
+- Search lists every print of a card, ungrouped (all artworks, EN / JP / CN / FR), with set, type, rarity, colour and language filters (JP / CN show the Japanese / Chinese version of every card). Nothing shows until you type or pick a filter. Drag cards into the binder; drag a binder card onto the search panel (or right-click it) to remove it.
 - Hover a card: name, set, rarity, language and the TCGplayer lowest listing price.
-- Export a collection to CSV. Collections are saved automatically as JSON files in the app data folder.
+- Export a collection to CSV. Collections are saved with the Save button (Ctrl+S) as JSON files in the app data folder.
+- Prices exist for the English cards only (TCGplayer does not sell the Japanese or Chinese versions).
 
 Data: [OPTCG Records](https://optcgrecords.com) for cards and pictures, [optcgapi.com](https://optcgapi.com) for TCGplayer prices. Unofficial; One Piece Card Game is a Bandai trademark.
 
