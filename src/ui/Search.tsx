@@ -87,7 +87,7 @@ export const Search = memo(function Search({ game, index, collection, onChange, 
           <option value="">All types</option>
           {game.types.map((t) => (
             <option key={t} value={t}>
-              {t}
+              {t === 'DON' ? 'DON!!' : t}
             </option>
           ))}
         </select>
