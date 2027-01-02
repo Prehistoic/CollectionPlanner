@@ -2,6 +2,7 @@
 
 ## 0.1.2 - 2027-01-02
 
+- Fixed the Save button becoming active after a change that changes nothing (leaving a page name empty, dropping a card on the pocket it is already in…). Saving while editing no longer marks the newer edits as saved.
 - A page is a single page again, no longer a front and a back: the number of pages is even (two per leaf, as in a real binder). The binder still opens on the first page alone on the right and ends on the last page alone on the left, and the pages count as single pages (`Pages 2–3 / 20`). The + and − buttons add or remove two pages, and the CSV has no Side column any more. Your collections are converted when they are opened: a 20-page binder becomes 40 pages, with every card in place.
 - Pages can be named: click the page badge under the binder to open the page chooser, then the pencil of a page. The name replaces "Page 1" in the chooser and in the move banner, and is saved with the collection.
 - Move a page (with its cards and name) in the page chooser: the ◀ ▶ arrows of a page, or drag its handle onto another page. The pages in between shift by one. Not available while a card is being moved.
