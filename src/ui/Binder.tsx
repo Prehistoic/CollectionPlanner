@@ -126,6 +126,8 @@ export function Binder({
                     }}
                     onContextMenu={(e) => {
                       e.preventDefault();
+                      // The card is about to disappear under the pointer: no mouseleave will come.
+                      onHover(null, card);
                       onChange((c) => clearSlot(c, index));
                     }}
                   />
