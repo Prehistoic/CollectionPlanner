@@ -195,6 +195,31 @@ export function resizePages(c: Collection, pages: number): Collection {
   return resized;
 }
 
+/**
+ * Moves a whole page (front and back, with their cards and names) to another position; the pages
+ * in between shift by one. Pages are counted from 0.
+ */
+export function movePage(c: Collection, from: number, to: number): Collection {
+  const ok = (p: number) => Number.isInteger(p) && p >= 0 && p < c.pages;
+  if (!ok(from) || !ok(to) || from === to) return c;
+  const per = pocketsPerPage(c);
+  const order = Array.from({ length: c.pages }, (_, p) => p);
+  order.splice(to, 0, ...order.splice(from, 1)); // order[newPosition] = old page
+  const slots = order.flatMap((old) => c.slots.slice(old * per, (old + 1) * per));
+  const moved: Collection = { ...c, slots };
+  if (c.names) {
+    const names: Record<string, string> = {};
+    order.forEach((old, position) => {
+      for (let side = 0; side < SIDES; side++) {
+        const name = c.names?.[old * SIDES + side];
+        if (name) names[position * SIDES + side] = name;
+      }
+    });
+    moved.names = names;
+  }
+  return moved;
+}
+
 /** The first card of the binder, used as the cover of its tile. */
 export function coverCardId(c: Collection): string | undefined {
   return c.slots.find((s) => s !== null)?.cardId;

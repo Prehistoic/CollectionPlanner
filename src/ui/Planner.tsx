@@ -6,6 +6,7 @@ import {
   filledCount,
   money,
   resizePages,
+  movePage,
   setSideName,
   sideTitle,
   swapSlots,
@@ -213,6 +214,8 @@ export function Planner({
           collection={collection}
           highlight={moving ? Math.floor(moving.from / pocketsPerSide(collection)) : undefined}
           onRename={(side, name) => change((c) => setSideName(c, side, name))}
+          // Moving pages would invalidate the pocket a card is being moved from.
+          onMovePage={moving ? undefined : (from, to) => change((c) => movePage(c, from, to))}
           onGo={(s) => {
             setSpread(s);
             setOverview(false);
