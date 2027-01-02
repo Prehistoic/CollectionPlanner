@@ -734,3 +734,22 @@ button.link:hover {
   background: var(--accent);
   border-color: var(--accent);
 }
+
+/*
+ * The interface is not selectable: a selection that spans several cards is dragged as a whole
+ * (the drag shows every selected card), although only one card is moved. Text fields and
+ * messages stay selectable.
+ */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+input,
+textarea,
+.modal-message,
+.hint,
+.card-info {
+  -webkit-user-select: text;
+  user-select: text;
+}

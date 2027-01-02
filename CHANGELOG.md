@@ -2,6 +2,7 @@
 
 ## 0.1.2 - 2027-01-02
 
+- Fixed several cards appearing in the drag while only one is moved: the interface is no longer selectable (text fields and messages still are), and a selection spanning several cards was being dragged as a whole.
 - Fixed cards being lost when several are dropped in quick succession: each change now applies to the latest state of the collection.
 - The search only keeps the rows of cards near the view in the page (it used to keep every card scrolled past), so a long session stays light and dragging stays reliable.
 - Click a card of the search results to see its details, as in the binder (without the Move button, since it is not in the binder yet).
