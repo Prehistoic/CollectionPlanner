@@ -65,9 +65,9 @@ export function createCollection(
 const inRange = (c: Collection, index: number) =>
   Number.isInteger(index) && index >= 0 && index < c.slots.length;
 
-/** Puts a card in a slot, replacing what was there. */
+/** Puts a card in a slot, replacing what was there (unchanged if it already holds that card). */
 export function placeCard(c: Collection, index: number, cardId: string): Collection {
-  if (!inRange(c, index)) return c;
+  if (!inRange(c, index) || c.slots[index]?.cardId === cardId) return c;
   const slots = c.slots.slice();
   slots[index] = { cardId };
   return { ...c, slots };
@@ -89,6 +89,7 @@ export function clearSlot(c: Collection, index: number): Collection {
 /** Swaps the contents of two slots (moving a card to an empty slot is a swap with null). */
 export function swapSlots(c: Collection, a: number, b: number): Collection {
   if (a === b || !inRange(c, a) || !inRange(c, b)) return c;
+  if (c.slots[a]?.cardId === c.slots[b]?.cardId) return c; // two empty pockets, or the same card
   const slots = c.slots.slice();
   [slots[a], slots[b]] = [slots[b], slots[a]];
   return { ...c, slots };

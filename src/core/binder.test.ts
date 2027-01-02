@@ -294,3 +294,13 @@ describe('movePage', () => {
     expect(movePage(base, 0, 1).names).toBeUndefined();
   });
 });
+
+describe('changes that change nothing', () => {
+  it('return the very same collection, so there is nothing to save', () => {
+    const c = placeCard(make(), 0, 'A');
+    expect(placeCard(c, 0, 'A')).toBe(c);
+    expect(swapSlots(c, 1, 2)).toBe(c); // two empty pockets
+    expect(clearSlot(c, 3)).toBe(c);
+    expect(swapSlots(c, 0, 1)).not.toBe(c);
+  });
+});
