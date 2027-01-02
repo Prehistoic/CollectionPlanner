@@ -12,6 +12,7 @@ import {
   resizePages,
   upgradeCollection,
   cardsLostByResize,
+  renameCollection,
   swapSlots,
   sideFilled,
   sideLabel,
@@ -200,5 +201,23 @@ describe('sides of a page', () => {
     let c = createCollection({ game: 'onepiece', name: 'T', cols: 2, rows: 2, pages: 2 }, 'id', 1);
     c = placeCard(placeCard(c, 4, 'A'), 5, 'B'); // both on side 1 (back of page 1)
     expect([0, 1, 2].map((side) => sideFilled(c, side))).toEqual([0, 2, 0]);
+  });
+});
+
+describe('renameCollection', () => {
+  const c = createCollection(
+    { game: 'onepiece', name: 'Old', cols: 3, rows: 3, pages: 1 },
+    'id',
+    1,
+  );
+  it('renames with a trimmed name and touches the modification date', () => {
+    const renamed = renameCollection(c, '  New name ', 99);
+    expect(renamed.name).toBe('New name');
+    expect(renamed.updatedAt).toBe(99);
+    expect(renamed.slots).toBe(c.slots);
+  });
+  it('keeps the collection when the name is empty or unchanged', () => {
+    expect(renameCollection(c, '   ')).toBe(c);
+    expect(renameCollection(c, 'Old')).toBe(c);
   });
 });
