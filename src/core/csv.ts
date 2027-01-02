@@ -1,9 +1,8 @@
-import { SIDES, pocketsPerSide, rarityLabel } from './binder';
+import { pocketsPerPage, rarityLabel } from './binder';
 import type { Card, Collection, Prices } from './types';
 
 const HEADER = [
   'Page',
-  'Side',
   'Row',
   'Column',
   'Number',
@@ -22,21 +21,20 @@ export function csvField(value: string): string {
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
-/** One line per card in the binder, in binder order, with its position (page, side, row, column). */
+/** One line per card in the binder, in binder order, with its position (page, row, column). */
 export function collectionToCsv(c: Collection, byId: Map<string, Card>, prices: Prices): string {
-  const per = pocketsPerSide(c);
+  const per = pocketsPerPage(c);
   const lines = [HEADER.join(',')];
   c.slots.forEach((slot, index) => {
     if (!slot) return;
     const card = byId.get(slot.cardId);
-    const side = Math.floor(index / per);
-    const inSide = index % per;
+    const page = Math.floor(index / per);
+    const inPage = index % per;
     const price = prices[slot.cardId];
     const fields = [
-      String(Math.floor(side / SIDES) + 1),
-      side % SIDES === 0 ? 'Front' : 'Back',
-      String(Math.floor(inSide / c.cols) + 1),
-      String((inSide % c.cols) + 1),
+      String(page + 1),
+      String(Math.floor(inPage / c.cols) + 1),
+      String((inPage % c.cols) + 1),
       ...(card
         ? [card.code, card.id, card.name, card.set, rarityLabel(card), card.language, card.type]
         : ['', slot.cardId, '(unknown card)', '', '', '', '']),

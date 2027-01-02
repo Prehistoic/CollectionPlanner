@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   MAX_PAGES,
-  pocketsPerSide,
+  pocketsPerPage,
   cardsLostByResize,
   filledCount,
   money,
   resizePages,
   movePage,
-  setSideName,
-  sideTitle,
+  pageTitle,
+  setPageName,
+  validPageCount,
   swapSlots,
   totalValue,
 } from '../core/binder';
@@ -37,6 +38,12 @@ export function Planner({
   onBack: () => void;
 }) {
   const [collection, setCollection] = useState<Collection | null>(null);
+  // The latest collection, also between two renders: changes apply to it, not to a stale copy.
+  const latest = useRef<Collection | null>(null);
+  const put = useCallback((c: Collection) => {
+    latest.current = c;
+    setCollection(c);
+  }, []);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
   const [detail, setDetail] = useState<{ card: Card; index?: number } | null>(null);
@@ -57,7 +64,7 @@ export function Planner({
       (all) => {
         if (!alive) return;
         const found = all.find((c) => c.id === collectionId);
-        if (found) setCollection(found);
+        if (found) put(found);
         else setError('Collection not found.');
       },
       (e) => alive && setError(String(e)),
@@ -65,27 +72,38 @@ export function Planner({
     return () => {
       alive = false;
     };
-  }, [collectionId, game.id]);
+  }, [collectionId, game.id, put]);
 
   const openFromSearch = useCallback((card: Card) => setDetail({ card }), []);
-  const change = useCallback((update: (c: Collection) => Collection) => {
-    setCollection((c) => c && update(c));
-    setDirty(true);
-    setError('');
-  }, []);
+  const change = useCallback(
+    (update: (c: Collection) => Collection) => {
+      const current = latest.current;
+      if (!current) return;
+      const next = update(current);
+      if (next === current) return; // nothing changed: nothing to save
+      put(next);
+      setDirty(true);
+      setError('');
+    },
+    [put],
+  );
 
   const save = useCallback(async () => {
-    if (!collection || !dirty) return;
-    const toSave = { ...collection, updatedAt: Date.now() };
+    const saved = latest.current;
+    if (!saved || !dirty) return;
+    const toSave = { ...saved, updatedAt: Date.now() };
     try {
       await saveCollection(toSave);
-      setCollection(toSave);
-      setDirty(false);
+      // Edited while saving: keep those edits, which are still unsaved.
+      if (latest.current === saved) {
+        put(toSave);
+        setDirty(false);
+      }
       setError('');
     } catch (e) {
       setError(`Save failed: ${e instanceof Error ? e.message : String(e)}`);
     }
-  }, [collection, dirty]);
+  }, [dirty, put]);
 
   // Escape gives up moving a card.
   useEffect(() => {
@@ -129,12 +147,12 @@ export function Planner({
     );
 
   const setPages = async (pages: number) => {
-    if (pages < 1 || pages > MAX_PAGES) return;
+    if (!validPageCount(pages)) return;
     const lost = cardsLostByResize(collection, pages);
     if (
       lost > 0 &&
       !(await confirmDanger(
-        'Remove a page',
+        'Remove pages',
         `Going down to ${pages} pages removes ${lost} card${lost > 1 ? 's' : ''} from the binder. Continue?`,
         'Remove',
       ))
@@ -163,21 +181,23 @@ export function Planner({
         <div className="group" aria-label="Binder size">
           <span className="muted">Pages</span>
           <button
-            aria-label="Remove a page"
-            disabled={collection.pages <= 1}
-            onClick={() => void setPages(collection.pages - 1)}
+            aria-label="Remove two pages"
+            title="Remove two pages (a leaf)"
+            disabled={collection.pages <= 2}
+            onClick={() => void setPages(collection.pages - 2)}
           >
             −
           </button>
           <b className="count">{collection.pages}</b>
           <button
-            aria-label="Add a page"
+            aria-label="Add two pages"
+            title="Add two pages (a leaf)"
             disabled={collection.pages >= MAX_PAGES}
-            onClick={() => void setPages(collection.pages + 1)}
+            onClick={() => void setPages(collection.pages + 2)}
           >
             +
           </button>
-          <span className="muted">· {collection.cols * collection.rows} pockets per side</span>
+          <span className="muted">· {collection.cols * collection.rows} pockets per page</span>
         </div>
         <div
           className="group"
@@ -202,7 +222,7 @@ export function Planner({
         <div className="move-bar">
           <span>
             Moving <b>{moving.card.name}</b> from{' '}
-            {sideTitle(collection, Math.floor(moving.from / pocketsPerSide(collection)))}: click a
+            {pageTitle(collection, Math.floor(moving.from / pocketsPerPage(collection)))}: click a
             pocket to put it there.
           </span>
           <button onClick={() => setOverview(true)}>Choose a page…</button>
@@ -212,8 +232,8 @@ export function Planner({
       {overview && (
         <PageOverview
           collection={collection}
-          highlight={moving ? Math.floor(moving.from / pocketsPerSide(collection)) : undefined}
-          onRename={(side, name) => change((c) => setSideName(c, side, name))}
+          highlight={moving ? Math.floor(moving.from / pocketsPerPage(collection)) : undefined}
+          onRename={(page, name) => change((c) => setPageName(c, page, name))}
           // Moving pages would invalidate the pocket a card is being moved from.
           onMovePage={moving ? undefined : (from, to) => change((c) => movePage(c, from, to))}
           onGo={(s) => {

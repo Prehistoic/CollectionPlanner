@@ -3,7 +3,7 @@ import {
   clearSlot,
   pageLabel,
   placeCard,
-  pocketsPerSide,
+  pocketsPerPage,
   spreadCount,
   spreadPages,
   swapSlots,
@@ -46,7 +46,7 @@ export function Binder({
   const [over, setOver] = useState<number | null>(null);
   const total = spreadCount(collection.pages);
   const spread = Math.min(requested, total - 1); // the page count can shrink under us
-  const per = pocketsPerSide(collection);
+  const per = pocketsPerPage(collection);
 
   const drop = (e: React.DragEvent, index: number) => {
     e.preventDefault();

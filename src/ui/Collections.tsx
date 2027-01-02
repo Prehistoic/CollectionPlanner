@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import {
   POCKET_LAYOUTS,
-  SIDES,
   MAX_PAGES,
   coverCardId,
   createCollection,
@@ -10,6 +9,7 @@ import {
   renameCollection,
   totalValue,
   validateNewCollection,
+  validPageCount,
 } from '../core/binder';
 import type { Collection } from '../core/types';
 import type { ReadyCatalog } from '../data/catalog';
@@ -89,7 +89,7 @@ function NewCollectionDialog({
           <input autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="field">
-          <span>Pockets per side</span>
+          <span>Pockets per page</span>
           <select value={layout} onChange={(e) => setLayout(e.target.value)}>
             {POCKET_LAYOUTS.map((l) => (
               <option key={`${l.cols}x${l.rows}`} value={`${l.cols}x${l.rows}`}>
@@ -102,17 +102,17 @@ function NewCollectionDialog({
           <span>Number of pages</span>
           <input
             type="number"
-            min={1}
+            min={2}
             max={MAX_PAGES}
+            step={2}
             value={Number.isNaN(pages) ? '' : pages}
             onChange={(e) => setPages(e.target.valueAsNumber)}
           />
         </label>
         <p className="modal-message">
-          {Number.isInteger(pages) && pages > 0
-            ? `${cols * rows * pages * SIDES} pockets in total (a page has a front and a back). `
-            : ''}
-          The pockets per side cannot be changed afterwards; the number of pages can.
+          {validPageCount(pages) ? `${cols * rows * pages} pockets in total. ` : ''}
+          The pockets per page cannot be changed afterwards; the number of pages can (two at a time,
+          as in a binder).
         </p>
         <div className="modal-actions">
           <button type="button" onClick={onCancel}>

@@ -39,14 +39,13 @@ export interface Collection {
   name: string;
   cols: number;
   rows: number;
-  /** Number of pages. A page is double-sided: a front and a back, each with `cols * rows` pockets. */
+  /** Number of pages, each with `cols * rows` pockets. Even: the binder shows two pages at a time. */
   pages: number;
   /**
-   * `pages * 2 * cols * rows` slots, side after side (front of page 1, back of page 1, front of
-   * page 2…), each side row after row.
+   * `pages * cols * rows` slots, page after page, each page row after row.
    */
   slots: (Slot | null)[];
-  /** Names given to sides of pages, by side index (front of page 1 = 0, back of page 1 = 1…). */
+  /** Names given to pages, by page index (page 1 = 0). */
   names?: Record<string, string>;
   createdAt: number;
   updatedAt: number;
