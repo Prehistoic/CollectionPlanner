@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed the rename collection dialog being drawn inside the collection tile: it is now centred over the window like the delete dialog.
+
 ## 0.1.2 - 2027-01-02
 
 - Fixed the tooltip staying on screen after removing a card with a right-click.
