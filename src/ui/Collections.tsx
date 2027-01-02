@@ -1,20 +1,64 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import {
   POCKET_LAYOUTS,
-  SIDES,
   MAX_PAGES,
   coverCardId,
   createCollection,
   filledCount,
   money,
+  renameCollection,
   totalValue,
   validateNewCollection,
+  validPageCount,
 } from '../core/binder';
 import type { Collection } from '../core/types';
 import type { ReadyCatalog } from '../data/catalog';
 import type { Game } from '../games/types';
 import { deleteCollection, listCollections, newId, saveCollection } from '../storage/collections';
-import { confirmDanger, Modal } from './dialog';
+import { confirmDanger, dialogs, Modal } from './dialog';
+
+function RenameDialog({
+  current,
+  onRename,
+  onCancel,
+}: {
+  current: string;
+  onRename: (name: string) => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState(current);
+  const valid = name.trim() !== '';
+  return (
+    <Modal title="Rename collection" onClose={onCancel}>
+      <form
+        className="modal-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (valid) onRename(name);
+        }}
+      >
+        <label className="field">
+          <span>Name</span>
+          <input
+            autoFocus
+            value={name}
+            maxLength={100}
+            onChange={(e) => setName(e.target.value)}
+            onFocus={(e) => e.target.select()}
+          />
+        </label>
+        <div className="modal-actions">
+          <button type="button" onClick={onCancel}>
+            Cancel
+          </button>
+          <button className="primary" type="submit" disabled={!valid}>
+            Rename
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
 
 function NewCollectionDialog({
   game,
@@ -45,7 +89,7 @@ function NewCollectionDialog({
           <input autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="field">
-          <span>Pockets per side</span>
+          <span>Pockets per page</span>
           <select value={layout} onChange={(e) => setLayout(e.target.value)}>
             {POCKET_LAYOUTS.map((l) => (
               <option key={`${l.cols}x${l.rows}`} value={`${l.cols}x${l.rows}`}>
@@ -58,17 +102,17 @@ function NewCollectionDialog({
           <span>Number of pages</span>
           <input
             type="number"
-            min={1}
+            min={2}
             max={MAX_PAGES}
+            step={2}
             value={Number.isNaN(pages) ? '' : pages}
             onChange={(e) => setPages(e.target.valueAsNumber)}
           />
         </label>
         <p className="modal-message">
-          {Number.isInteger(pages) && pages > 0
-            ? `${cols * rows * pages * SIDES} pockets in total (a page has a front and a back). `
-            : ''}
-          The pockets per side cannot be changed afterwards; the number of pages can.
+          {validPageCount(pages) ? `${cols * rows * pages} pockets in total. ` : ''}
+          The pockets per page cannot be changed afterwards; the number of pages can (two at a time,
+          as in a binder).
         </p>
         <div className="modal-actions">
           <button type="button" onClick={onCancel}>
@@ -96,7 +140,8 @@ function Tile({
 }) {
   const coverId = coverCardId(c);
   const cover = coverId ? catalog.byId.get(coverId) : undefined;
-  const { total } = totalValue(c, catalog.prices);
+  const { total, unpriced } = totalValue(c, catalog.prices);
+  const [renaming, setRenaming] = useState(false);
   const shade = 'linear-gradient(to top, #000e 0%, #0008 40%, #0000 70%)';
   return (
     <div
@@ -114,30 +159,76 @@ function Tile({
       onClick={onOpen}
       onKeyDown={(e) => e.key === 'Enter' && onOpen()}
     >
-      <button
-        className="tile-delete danger"
-        aria-label={`Delete ${c.name}`}
-        onClick={async (e) => {
-          e.stopPropagation();
-          if (
-            await confirmDanger(
-              'Delete collection',
-              `Delete "${c.name}"? This cannot be undone.`,
-              'Delete',
-            )
-          ) {
-            await deleteCollection(c.id);
-            onChanged();
-          }
-        }}
-      >
-        Delete
-      </button>
+      <div className="tile-actions">
+        <button
+          aria-label={`Rename ${c.name}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            setRenaming(true);
+          }}
+        >
+          Rename
+        </button>
+        <button
+          className="danger"
+          aria-label={`Delete ${c.name}`}
+          onClick={async (e) => {
+            e.stopPropagation();
+            if (
+              await confirmDanger(
+                'Delete collection',
+                `Delete "${c.name}"? This cannot be undone.`,
+                'Delete',
+              )
+            ) {
+              await deleteCollection(c.id);
+              onChanged();
+            }
+          }}
+        >
+          Delete
+        </button>
+      </div>
       <h2>{c.name}</h2>
-      <span className="tile-info">
-        {filledCount(c)}/{c.slots.length} cards · {c.pages} pages · {c.cols * c.rows} pockets per
-        side · ≈ {money(total)}
-      </span>
+      <div className="tile-stats">
+        <span>
+          <b>{filledCount(c)}</b>/{c.slots.length} cards
+        </span>
+        <span>
+          <b>{c.pages}</b> pages
+        </span>
+        <span>
+          <b>{c.cols * c.rows}</b> pockets
+        </span>
+      </div>
+      <div
+        className="tile-price"
+        title={unpriced ? `${unpriced} card(s) without a known price` : undefined}
+      >
+        ≈ {money(total)}
+        {unpriced ? '*' : ''}
+      </div>
+      {renaming && (
+        // The dialog is inside the tile: its clicks must not open the collection.
+        <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+          <RenameDialog
+            current={c.name}
+            onCancel={() => setRenaming(false)}
+            onRename={async (name) => {
+              setRenaming(false);
+              try {
+                await saveCollection(renameCollection(c, name));
+                onChanged();
+              } catch (e) {
+                await dialogs.alert({
+                  title: 'Could not rename',
+                  message: e instanceof Error ? e.message : String(e),
+                });
+              }
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }
