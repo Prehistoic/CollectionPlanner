@@ -17,6 +17,7 @@ import {
   sideFilled,
   sideLabel,
   spreadOfSide,
+  movePage,
   setLabel,
   setSideName,
   sideTitle,
@@ -261,5 +262,35 @@ describe('side names', () => {
     expect(smaller.names).toEqual({ 1: 'Keep' });
     expect(resizePages(setSideName(c, 5, 'Gone'), 2).names).toBeUndefined();
     expect(resizePages(named, 4).names).toEqual({ 1: 'Keep', 5: 'Gone' });
+  });
+});
+
+describe('movePage', () => {
+  // 3 pages of 2x2 pockets; one card on each side, in its first pocket: 0f 0b 1f 1b 2f 2b.
+  const base = createCollection(
+    { game: 'onepiece', name: 'T', cols: 2, rows: 2, pages: 3 },
+    'id',
+    1,
+  );
+  let c = base;
+  ['0f', '0b', '1f', '1b', '2f', '2b'].forEach((id, side) => (c = placeCard(c, side * 4, id)));
+  c = setSideName(setSideName(c, 0, 'first front'), 3, 'second back');
+  const order = (x: Collection) => [0, 1, 2, 3, 4, 5].map((side) => x.slots[side * 4]?.cardId);
+
+  it('moves a page with its two sides and shifts the others', () => {
+    expect(order(movePage(c, 0, 2))).toEqual(['1f', '1b', '2f', '2b', '0f', '0b']);
+    expect(order(movePage(c, 2, 0))).toEqual(['2f', '2b', '0f', '0b', '1f', '1b']);
+    expect(order(movePage(c, 0, 1))).toEqual(['1f', '1b', '0f', '0b', '2f', '2b']);
+  });
+  it('takes the names of the sides along', () => {
+    const moved = movePage(c, 0, 2);
+    expect(moved.names).toEqual({ 4: 'first front', 1: 'second back' });
+    expect(sideTitle(moved, 4)).toBe('first front');
+  });
+  it('ignores impossible or useless moves', () => {
+    expect(movePage(c, 1, 1)).toBe(c);
+    expect(movePage(c, -1, 1)).toBe(c);
+    expect(movePage(c, 0, 3)).toBe(c);
+    expect(movePage(base, 0, 1).names).toBeUndefined();
   });
 });

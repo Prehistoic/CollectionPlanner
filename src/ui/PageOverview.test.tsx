@@ -37,4 +37,47 @@ describe('PageOverview', () => {
     fireEvent.blur(input);
     expect(onRename).toHaveBeenCalledWith(1, 'Alt arts');
   });
+
+  describe('moving whole pages', () => {
+    const renderWith = (onMovePage?: (from: number, to: number) => void) =>
+      render(
+        <PageOverview
+          collection={c}
+          onGo={() => {}}
+          onRename={() => {}}
+          onMovePage={onMovePage}
+          onClose={() => {}}
+        />,
+      );
+
+    it('moves a page earlier or later with its arrows, not past the ends', () => {
+      const onMovePage = vi.fn();
+      renderWith(onMovePage);
+      expect(screen.getByLabelText('Move page 1 earlier')).toHaveProperty('disabled', true);
+      expect(screen.getByLabelText('Move page 3 later')).toHaveProperty('disabled', true);
+      fireEvent.click(screen.getByLabelText('Move page 2 later'));
+      fireEvent.click(screen.getByLabelText('Move page 2 earlier'));
+      expect(onMovePage.mock.calls).toEqual([
+        [1, 2],
+        [1, 0],
+      ]);
+    });
+
+    it('moves a page dropped onto another one', () => {
+      const onMovePage = vi.fn();
+      const { container } = renderWith(onMovePage);
+      const pages = container.querySelectorAll('.overview-page');
+      const dataTransfer = {
+        types: ['text/page'],
+        getData: (t: string) => (t === 'text/page' ? '0' : ''),
+      };
+      fireEvent.drop(pages[2], { dataTransfer });
+      expect(onMovePage).toHaveBeenCalledWith(0, 2);
+    });
+
+    it('offers no page controls when pages cannot be moved', () => {
+      renderWith(undefined);
+      expect(screen.queryByLabelText('Move page 1 later')).toBeNull();
+    });
+  });
 });
