@@ -537,18 +537,6 @@ button.link {
 .collection-tile::before {
   background-position: center 20%;
 }
-.collection-tile .tile-info {
-  position: relative;
-  color: #d5d9e3;
-  margin-top: 4px;
-}
-.tile-delete {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 1;
-  background: #000a;
-}
 .new-tile {
   align-items: center;
   justify-content: center;
@@ -758,4 +746,36 @@ textarea,
 .card-info {
   -webkit-user-select: text;
   user-select: text;
+}
+
+.tile-actions {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+}
+.tile-actions button {
+  background: #000a;
+}
+.collection-tile .tile-stats {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+  color: #b9bfce;
+  font-size: 12px;
+}
+.tile-stats b {
+  color: #fff;
+  font-size: 14px;
+}
+.collection-tile .tile-price {
+  position: relative;
+  margin-top: 8px;
+  color: var(--accent);
+  font-size: 18px;
+  font-weight: 700;
 }

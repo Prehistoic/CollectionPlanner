@@ -73,6 +73,12 @@ export function placeCard(c: Collection, index: number, cardId: string): Collect
   return { ...c, slots };
 }
 
+/** The collection with another name (trimmed); unchanged when the name is empty or the same. */
+export function renameCollection(c: Collection, name: string, now = Date.now()): Collection {
+  const trimmed = name.trim();
+  return trimmed && trimmed !== c.name ? { ...c, name: trimmed, updatedAt: now } : c;
+}
+
 export function clearSlot(c: Collection, index: number): Collection {
   if (!inRange(c, index) || !c.slots[index]) return c;
   const slots = c.slots.slice();
