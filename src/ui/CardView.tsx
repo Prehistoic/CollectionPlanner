@@ -1,11 +1,11 @@
-import { memo, useState, type DragEvent, type MouseEventHandler } from 'react';
+import { memo, useState, type DragEvent, type MouseEvent, type MouseEventHandler } from 'react';
 import type { Card } from '../core/types';
 
 interface Props {
   card: Card;
   draggable?: boolean;
   onDragStart?: (e: DragEvent, card: Card) => void;
-  onClick?: MouseEventHandler;
+  onClick?: (e: MouseEvent, card: Card) => void;
   onContextMenu?: MouseEventHandler;
   onHover?: (e: React.MouseEvent | null, card: Card) => void;
 }
@@ -29,7 +29,7 @@ export const CardView = memo(function CardView({
         onHover?.(null, card);
         onDragStart?.(e, card);
       }}
-      onClick={onClick}
+      onClick={(e) => onClick?.(e, card)}
       onContextMenu={onContextMenu}
       onMouseEnter={(e) => onHover?.(e, card)}
       onMouseMove={(e) => onHover?.(e, card)}

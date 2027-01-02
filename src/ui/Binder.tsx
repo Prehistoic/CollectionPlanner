@@ -10,6 +10,7 @@ import {
 } from '../core/binder';
 import type { Card, Collection } from '../core/types';
 import { CardView } from './CardView';
+import { confirmDanger } from './dialog';
 import { afterDrag } from './drag';
 
 interface Props {
@@ -18,11 +19,26 @@ interface Props {
   onChange: (c: Collection) => void;
   onHover: (e: React.MouseEvent | null, card: Card) => void;
   /** A card was clicked: show its details. */
-  onOpen: (card: Card) => void;
+  onOpen: (card: Card, index: number) => void;
+  /** The spread being shown (0 = the cover opening on the first page). */
+  spread: number;
+  onSpread: (spread: number) => void;
+  /** A card is being moved: clicking a pocket picks its destination. */
+  moving?: boolean;
+  onPick?: (index: number) => void;
 }
 
-export function Binder({ collection, byId, onChange, onHover, onOpen }: Props) {
-  const [requested, setSpread] = useState(0);
+export function Binder({
+  collection,
+  byId,
+  onChange,
+  onHover,
+  onOpen,
+  spread: requested,
+  onSpread: setSpread,
+  moving,
+  onPick,
+}: Props) {
   const [over, setOver] = useState<number | null>(null);
   const total = spreadCount(collection.pages);
   const spread = Math.min(requested, total - 1); // the page count can shrink under us
@@ -34,8 +50,23 @@ export function Binder({ collection, byId, onChange, onHover, onOpen }: Props) {
     const cardId = e.dataTransfer.getData('text/card');
     const from = e.dataTransfer.getData('text/slot');
     // Applied once the drag has ended (see drag.ts).
-    if (cardId && byId.has(cardId)) afterDrag(() => onChange(placeCard(collection, index, cardId)));
+    const incoming = byId.get(cardId);
+    if (incoming) afterDrag(() => void place(index, incoming));
     else if (from !== '') afterDrag(() => onChange(swapSlots(collection, Number(from), index)));
+  };
+
+  /** Puts a card from the search in a pocket; replacing another card has to be confirmed. */
+  const place = async (index: number, incoming: Card) => {
+    const existing = byId.get(collection.slots[index]?.cardId ?? '');
+    if (existing && existing.id !== incoming.id) {
+      const ok = await confirmDanger(
+        'Replace card',
+        `This pocket already holds "${existing.name}" (${existing.id}). Replace it with "${incoming.name}" (${incoming.id})?`,
+        'Replace',
+      );
+      if (!ok) return;
+    }
+    onChange(placeCard(collection, index, incoming.id));
   };
 
   const go = (d: number) => setSpread(Math.min(total - 1, Math.max(0, spread + d)));
@@ -63,7 +94,8 @@ export function Binder({ collection, byId, onChange, onHover, onOpen }: Props) {
             return (
               <div
                 key={index}
-                className={`slot${over === index ? ' over' : ''}`}
+                className={`slot${over === index ? ' over' : ''}${moving ? ' pick' : ''}`}
+                onClick={moving ? () => onPick?.(index) : undefined}
                 onDragOver={(e) => {
                   e.preventDefault();
                   setOver(index);
@@ -76,10 +108,14 @@ export function Binder({ collection, byId, onChange, onHover, onOpen }: Props) {
                     card={card}
                     draggable
                     onHover={onHover}
-                    onClick={() => {
-                      onHover(null, card);
-                      onOpen(card);
-                    }}
+                    onClick={
+                      moving
+                        ? undefined // the click reaches the pocket, which picks the destination
+                        : () => {
+                            onHover(null, card);
+                            onOpen(card, index);
+                          }
+                    }
                     onDragStart={(e) => {
                       e.dataTransfer.setData('text/slot', String(index));
                       e.dataTransfer.effectAllowed = 'move';

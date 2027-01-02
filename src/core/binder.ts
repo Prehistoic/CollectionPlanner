@@ -117,6 +117,21 @@ export function spreadPages(spread: number, pages: number): [number | null, numb
   return [side(spread * 2 - 1), side(spread * 2)];
 }
 
+/** The spread that shows a side of a page (the side index counts front, back, front…). */
+export const spreadOfSide = (side: number): number => Math.ceil(side / SIDES);
+
+/** "Page 3 · front" for a side index. */
+export const sideLabel = (side: number): string =>
+  `Page ${Math.floor(side / SIDES) + 1} · ${side % SIDES === 0 ? 'front' : 'back'}`;
+
+/** Cards on a side of a page. */
+export function sideFilled(c: Collection, side: number): number {
+  const per = pocketsPerSide(c);
+  let n = 0;
+  for (let i = side * per; i < (side + 1) * per; i++) if (c.slots[i]) n++;
+  return n;
+}
+
 /** Every page is seen on two spreads (front, then back) and the cover adds one: pages + 1. */
 export const spreadCount = (pages: number): number => pages + 1;
 

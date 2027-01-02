@@ -7,10 +7,13 @@ import { Modal } from './dialog';
 export function CardDialog({
   card,
   price,
+  onMove,
   onClose,
 }: {
   card: Card;
   price: number | undefined;
+  /** Moves the card to another pocket (only for a card that is in the binder). */
+  onMove?: () => void;
   onClose: () => void;
 }) {
   const [failed, setFailed] = useState(false);
@@ -26,6 +29,11 @@ export function CardDialog({
         <div className="card-info">
           <div className="muted">{meta}</div>
           <div className="tip-price">{priceLine}</div>
+          {onMove && (
+            <button className="primary" onClick={onMove}>
+              Move to another pocket…
+            </button>
+          )}
         </div>
       </div>
     </Modal>

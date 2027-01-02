@@ -13,6 +13,9 @@ import {
   upgradeCollection,
   cardsLostByResize,
   swapSlots,
+  sideFilled,
+  sideLabel,
+  spreadOfSide,
   tooltipLines,
   totalValue,
   validateNewCollection,
@@ -182,5 +185,20 @@ describe('tooltipLines', () => {
     expect(tooltipLines({ ...perona, rarity: 'SR', special: ['SP'] }, 1)[1]).toBe(
       'OP-01 · SR SP · EN',
     );
+  });
+});
+
+describe('sides of a page', () => {
+  it('finds the spread that shows a side', () => {
+    // spread 0: front of page 1 alone; spread 1: back of page 1 and front of page 2…
+    expect([0, 1, 2, 3, 4].map(spreadOfSide)).toEqual([0, 1, 1, 2, 2]);
+    for (let side = 0; side < 8; side++) expect(spreadPages(spreadOfSide(side), 4)).toContain(side);
+  });
+  it('labels a side and counts its cards', () => {
+    expect(sideLabel(0)).toBe('Page 1 · front');
+    expect(sideLabel(3)).toBe('Page 2 · back');
+    let c = createCollection({ game: 'onepiece', name: 'T', cols: 2, rows: 2, pages: 2 }, 'id', 1);
+    c = placeCard(placeCard(c, 4, 'A'), 5, 'B'); // both on side 1 (back of page 1)
+    expect([0, 1, 2].map((side) => sideFilled(c, side))).toEqual([0, 2, 0]);
   });
 });
