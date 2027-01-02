@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createCollection } from '../core/binder';
 import { buildIndex } from '../core/search';
 import type { Card } from '../core/types';
 import { onepiece } from '../games/onepiece';
@@ -28,16 +27,10 @@ describe('Search', () => {
   it('opens the details of a clicked card and hides the tooltip', () => {
     const onOpen = vi.fn();
     const onHover = vi.fn();
-    const collection = createCollection(
-      { game: 'onepiece', name: 'T', cols: 3, rows: 3, pages: 1 },
-      'id',
-      1,
-    );
     render(
       <Search
         game={onepiece}
         index={buildIndex([card('OP01-001', 'Zoro'), card('OP01-002', 'Nami')])}
-        collection={collection}
         onChange={() => {}}
         onHover={onHover}
         onOpen={onOpen}
