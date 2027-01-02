@@ -26,8 +26,7 @@ const ART_FILTERS: { value: ArtKind; label: string; title: string }[] = [
 interface Props {
   game: Game;
   index: SearchIndex;
-  collection: Collection;
-  onChange: (c: Collection) => void;
+  onChange: (update: (c: Collection) => Collection) => void;
   onHover: (e: React.MouseEvent | null, card: Card) => void;
   /** A card was clicked: show its details. */
   onOpen: (card: Card) => void;
@@ -36,14 +35,7 @@ interface Props {
 const toggle = (list: string[], v: string) =>
   list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 
-export const Search = memo(function Search({
-  game,
-  index,
-  collection,
-  onChange,
-  onHover,
-  onOpen,
-}: Props) {
+export const Search = memo(function Search({ game, index, onChange, onHover, onOpen }: Props) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [view, setView] = useState({ scrollTop: 0, width: 0, height: 0 });
   const grid = useRef<HTMLDivElement>(null);
@@ -108,7 +100,7 @@ export const Search = memo(function Search({
         const from = e.dataTransfer.getData('text/slot');
         if (from !== '') {
           e.preventDefault();
-          afterDrag(() => onChange(clearSlot(collection, Number(from))));
+          afterDrag(() => onChange((c) => clearSlot(c, Number(from))));
         }
       }}
     >
