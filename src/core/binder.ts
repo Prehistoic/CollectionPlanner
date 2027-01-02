@@ -130,6 +130,27 @@ export const spreadOfSide = (side: number): number => Math.ceil(side / SIDES);
 export const sideLabel = (side: number): string =>
   `Page ${Math.floor(side / SIDES) + 1} · ${side % SIDES === 0 ? 'front' : 'back'}`;
 
+export const MAX_SIDE_NAME = 40;
+
+/** The name given to a side, or "Page 3 · back" when it has none. */
+export function sideTitle(c: Collection, side: number): string {
+  const name = c.names?.[side];
+  return typeof name === 'string' && name ? name : sideLabel(side);
+}
+
+/** Names a side of a page; an empty name gives it back its default label. */
+export function setSideName(c: Collection, side: number, name: string): Collection {
+  if (!Number.isInteger(side) || side < 0 || side >= c.pages * SIDES) return c;
+  const trimmed = name.trim().slice(0, MAX_SIDE_NAME);
+  if ((c.names?.[side] ?? '') === trimmed) return c;
+  const names = { ...c.names };
+  if (trimmed) names[side] = trimmed;
+  else delete names[side];
+  const next: Collection = { ...c, names };
+  if (!Object.keys(names).length) delete next.names;
+  return next;
+}
+
 /** Cards on a side of a page. */
 export function sideFilled(c: Collection, side: number): number {
   const per = pocketsPerSide(c);
@@ -164,7 +185,14 @@ export function resizePages(c: Collection, pages: number): Collection {
   const length = pages * pocketsPerPage(c);
   const slots = c.slots.slice(0, length);
   while (slots.length < length) slots.push(null);
-  return { ...c, pages, slots };
+  const resized = { ...c, pages, slots };
+  // The names of the sides that no longer exist go with them.
+  if (c.names) {
+    const kept = Object.entries(c.names).filter(([side]) => Number(side) < pages * SIDES);
+    if (kept.length) resized.names = Object.fromEntries(kept);
+    else delete resized.names;
+  }
+  return resized;
 }
 
 /** The first card of the binder, used as the cover of its tile. */

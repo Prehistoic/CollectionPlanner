@@ -6,7 +6,8 @@ import {
   filledCount,
   money,
   resizePages,
-  sideLabel,
+  setSideName,
+  sideTitle,
   swapSlots,
   totalValue,
 } from '../core/binder';
@@ -200,8 +201,8 @@ export function Planner({
         <div className="move-bar">
           <span>
             Moving <b>{moving.card.name}</b> from{' '}
-            {sideLabel(Math.floor(moving.from / pocketsPerSide(collection)))}: click a pocket to put
-            it there.
+            {sideTitle(collection, Math.floor(moving.from / pocketsPerSide(collection)))}: click a
+            pocket to put it there.
           </span>
           <button onClick={() => setOverview(true)}>Choose a page…</button>
           <button onClick={() => setMoving(null)}>Cancel</button>
@@ -211,6 +212,7 @@ export function Planner({
         <PageOverview
           collection={collection}
           highlight={moving ? Math.floor(moving.from / pocketsPerSide(collection)) : undefined}
+          onRename={(side, name) => change((c) => setSideName(c, side, name))}
           onGo={(s) => {
             setSpread(s);
             setOverview(false);
@@ -232,6 +234,7 @@ export function Planner({
           onOpen={(card, index) => setDetail({ card, index })}
           spread={spread}
           onSpread={setSpread}
+          onChoosePage={() => setOverview(true)}
           moving={!!moving}
           onPick={(to) => {
             if (!moving) return;

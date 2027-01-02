@@ -2,6 +2,8 @@
 
 ## 0.1.2 - 2027-01-02
 
+- Each side of a page (front and back) can be given a name: click the page badge under the binder to open the page chooser, then the pencil of a side. The name replaces "Page 1 · front" in the chooser and in the move banner, and is saved with the collection.
+- Closing the page chooser after "Move" without choosing a page gives up the move.
 - Card information shows the card number in its set (for example `OP01-077`) when hovering and in the details, instead of the set with a dash; the set filter also lists sets without the dash (`OP01`).
 - In the card details, the button is now just "Move" and sits at the bottom of the information column.
 - Collections can be renamed from the collections screen (Rename on the tile).

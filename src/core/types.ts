@@ -46,6 +46,8 @@ export interface Collection {
    * page 2…), each side row after row.
    */
   slots: (Slot | null)[];
+  /** Names given to sides of pages, by side index (front of page 1 = 0, back of page 1 = 1…). */
+  names?: Record<string, string>;
   createdAt: number;
   updatedAt: number;
 }

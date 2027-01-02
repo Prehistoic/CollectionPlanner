@@ -18,6 +18,8 @@ import {
   sideLabel,
   spreadOfSide,
   setLabel,
+  setSideName,
+  sideTitle,
   tooltipLines,
   totalValue,
   validateNewCollection,
@@ -232,5 +234,32 @@ describe('renameCollection', () => {
   it('keeps the collection when the name is empty or unchanged', () => {
     expect(renameCollection(c, '   ')).toBe(c);
     expect(renameCollection(c, 'Old')).toBe(c);
+  });
+});
+
+describe('side names', () => {
+  const c = createCollection({ game: 'onepiece', name: 'T', cols: 2, rows: 2, pages: 3 }, 'id', 1);
+  it('names a side, and gives back the default label when the name is emptied', () => {
+    expect(sideTitle(c, 1)).toBe('Page 1 · back');
+    const named = setSideName(c, 1, '  Leaders ');
+    expect(sideTitle(named, 1)).toBe('Leaders');
+    expect(sideTitle(named, 0)).toBe('Page 1 · front');
+    const cleared = setSideName(named, 1, '   ');
+    expect(cleared.names).toBeUndefined();
+    expect(sideTitle(cleared, 1)).toBe('Page 1 · back');
+  });
+  it('ignores unknown sides, unchanged names, and limits the length', () => {
+    expect(setSideName(c, 6, 'x')).toBe(c);
+    expect(setSideName(c, -1, 'x')).toBe(c);
+    const named = setSideName(c, 0, 'A');
+    expect(setSideName(named, 0, 'A')).toBe(named);
+    expect(sideTitle(setSideName(c, 0, 'x'.repeat(100)), 0)).toHaveLength(40);
+  });
+  it('forgets the names of the pages that are removed', () => {
+    const named = setSideName(setSideName(c, 1, 'Keep'), 5, 'Gone'); // back of page 3
+    const smaller = resizePages(named, 2);
+    expect(smaller.names).toEqual({ 1: 'Keep' });
+    expect(resizePages(setSideName(c, 5, 'Gone'), 2).names).toBeUndefined();
+    expect(resizePages(named, 4).names).toEqual({ 1: 'Keep', 5: 'Gone' });
   });
 });
