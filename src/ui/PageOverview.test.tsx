@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createCollection, placeCard } from '../core/binder';
 import type { Collection } from '../core/types';
@@ -64,15 +64,40 @@ describe('PageOverview', () => {
       ]);
     });
 
-    it('moves a page dropped onto another one', () => {
+    it('drops a dragged page in the gap next to the page it is over', () => {
       const onMovePage = vi.fn();
       const { container } = renderWith(c, { onMovePage });
       const dataTransfer = {
         types: ['text/page'],
         getData: (t: string) => (t === 'text/page' ? '0' : ''),
       };
-      fireEvent.drop(container.querySelectorAll('.overview-page')[2], { dataTransfer });
-      expect(onMovePage).toHaveBeenCalledWith(0, 2);
+      const list = container.querySelector('.overview')!;
+      // jsdom's drag events ignore clientX: set the pointer at x = 0 by hand.
+      const dragOver = (el: Element, dt: object) => {
+        const e = createEvent.dragOver(el, { dataTransfer: dt });
+        Object.defineProperty(e, 'clientX', { value: 0 });
+        fireEvent(el, e);
+      };
+      const third = container.querySelectorAll('.overview-page')[2];
+      // jsdom has no layout: place the page so that the pointer (x = 0) is right or left of its middle.
+      const at = (left: number) =>
+        (third.getBoundingClientRect = () => ({ left, width: 100 }) as DOMRect);
+      at(-100); // middle at -50: the pointer is on the right half, the gap after page 3
+      dragOver(third, dataTransfer);
+      fireEvent.drop(list, { dataTransfer });
+      expect(onMovePage).toHaveBeenLastCalledWith(0, 2);
+      at(100); // middle at 150: the left half, the gap before page 3: page 1 goes in front of it
+      dragOver(third, dataTransfer);
+      fireEvent.drop(list, { dataTransfer });
+      expect(onMovePage).toHaveBeenLastCalledWith(0, 1);
+    });
+
+    it('does nothing when dropped without being over a page', () => {
+      const onMovePage = vi.fn();
+      const { container } = renderWith(c, { onMovePage });
+      const dataTransfer = { types: ['text/page'], getData: () => '0' };
+      fireEvent.drop(container.querySelector('.overview')!, { dataTransfer });
+      expect(onMovePage).not.toHaveBeenCalled();
     });
 
     it('offers no page controls when pages cannot be moved', () => {
