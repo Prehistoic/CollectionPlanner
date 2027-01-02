@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 - 2027-01-02
 
 - Fixed the rename collection dialog being drawn inside the collection tile: it is now centred over the window like the delete dialog.
 - Dragging a page in the page chooser scrolls the list when the pointer nears the top or bottom edge, and a page is dropped between two pages (a bar shows where it will land) instead of onto a page.
