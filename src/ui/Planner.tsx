@@ -61,8 +61,8 @@ export function Planner({
   }, [collectionId, game.id]);
 
   const openFromSearch = useCallback((card: Card) => setDetail({ card }), []);
-  const change = useCallback((next: Collection) => {
-    setCollection(next);
+  const change = useCallback((update: (c: Collection) => Collection) => {
+    setCollection((c) => c && update(c));
     setDirty(true);
     setError('');
   }, []);
@@ -133,7 +133,7 @@ export function Planner({
       ))
     )
       return;
-    change(resizePages(collection, pages));
+    change((c) => resizePages(c, pages));
   };
 
   const exportCsv = async () => {
@@ -226,14 +226,13 @@ export function Planner({
           onPick={(to) => {
             if (!moving) return;
             // Swapping with a card keeps both; with an empty pocket it is a move.
-            if (to !== moving.from) change(swapSlots(collection, moving.from, to));
+            if (to !== moving.from) change((c) => swapSlots(c, moving.from, to));
             setMoving(null);
           }}
         />
         <Search
           game={game}
           index={catalog.index}
-          collection={collection}
           onChange={change}
           onHover={onHover}
           onOpen={openFromSearch}

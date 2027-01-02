@@ -16,7 +16,8 @@ import { afterDrag } from './drag';
 interface Props {
   collection: Collection;
   byId: Map<string, Card>;
-  onChange: (c: Collection) => void;
+  /** Changes are functions of the latest collection, so quick successive drops all apply. */
+  onChange: (update: (c: Collection) => Collection) => void;
   onHover: (e: React.MouseEvent | null, card: Card) => void;
   /** A card was clicked: show its details. */
   onOpen: (card: Card, index: number) => void;
@@ -52,7 +53,7 @@ export function Binder({
     // Applied once the drag has ended (see drag.ts).
     const incoming = byId.get(cardId);
     if (incoming) afterDrag(() => void place(index, incoming));
-    else if (from !== '') afterDrag(() => onChange(swapSlots(collection, Number(from), index)));
+    else if (from !== '') afterDrag(() => onChange((c) => swapSlots(c, Number(from), index)));
   };
 
   /** Puts a card from the search in a pocket; replacing another card has to be confirmed. */
@@ -66,7 +67,7 @@ export function Binder({
       );
       if (!ok) return;
     }
-    onChange(placeCard(collection, index, incoming.id));
+    onChange((c) => placeCard(c, index, incoming.id));
   };
 
   const go = (d: number) => setSpread(Math.min(total - 1, Math.max(0, spread + d)));
@@ -122,7 +123,7 @@ export function Binder({
                     }}
                     onContextMenu={(e) => {
                       e.preventDefault();
-                      onChange(clearSlot(collection, index));
+                      onChange((c) => clearSlot(c, index));
                     }}
                   />
                 )}

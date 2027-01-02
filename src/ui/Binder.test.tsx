@@ -101,3 +101,16 @@ describe('moving a card', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+describe('quick successive drops', () => {
+  it('all apply, because each change works on the latest collection', () => {
+    const onChange = setup();
+    dropFromSearch(0, 'A');
+    dropFromSearch(1, 'B'); // dropped before the binder rendered the first card
+    const applied = onChange.mock.calls.reduce(
+      (c, [update]) => (update as (c: typeof empty) => typeof empty)(c),
+      empty,
+    );
+    expect(applied.slots.slice(0, 2).map((s) => s?.cardId)).toEqual(['A', 'B']);
+  });
+});
