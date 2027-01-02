@@ -6,7 +6,8 @@ import {
   filledCount,
   money,
   resizePages,
-  sideLabel,
+  setSideName,
+  sideTitle,
   swapSlots,
   totalValue,
 } from '../core/binder';
@@ -40,7 +41,12 @@ export function Planner({
   const [detail, setDetail] = useState<{ card: Card; index?: number } | null>(null);
   const [spread, setSpread] = useState(0);
   /** The card being moved, and the pocket it comes from. */
-  const [moving, setMoving] = useState<{ card: Card; from: number } | null>(null);
+  const [moving, setMoving] = useState<{
+    card: Card;
+    from: number;
+    /** A page was chosen: the binder shows it and the destination pocket is awaited. */
+    chosen: boolean;
+  } | null>(null);
   const [overview, setOverview] = useState(false);
   const { onHover, element } = useCardTooltip(catalog.prices);
 
@@ -195,22 +201,28 @@ export function Planner({
         <div className="move-bar">
           <span>
             Moving <b>{moving.card.name}</b> from{' '}
-            {sideLabel(Math.floor(moving.from / pocketsPerSide(collection)))}: click a pocket to put
-            it there.
+            {sideTitle(collection, Math.floor(moving.from / pocketsPerSide(collection)))}: click a
+            pocket to put it there.
           </span>
           <button onClick={() => setOverview(true)}>Choose a page…</button>
           <button onClick={() => setMoving(null)}>Cancel</button>
         </div>
       )}
-      {overview && moving && (
+      {overview && (
         <PageOverview
           collection={collection}
-          highlight={Math.floor(moving.from / pocketsPerSide(collection))}
+          highlight={moving ? Math.floor(moving.from / pocketsPerSide(collection)) : undefined}
+          onRename={(side, name) => change((c) => setSideName(c, side, name))}
           onGo={(s) => {
             setSpread(s);
             setOverview(false);
+            setMoving((m) => m && { ...m, chosen: true });
           }}
-          onClose={() => setOverview(false)}
+          onClose={() => {
+            setOverview(false);
+            // Closing the page chooser without choosing gives up the move.
+            setMoving((m) => (m?.chosen ? m : null));
+          }}
         />
       )}
       <div className="planner">
@@ -222,6 +234,7 @@ export function Planner({
           onOpen={(card, index) => setDetail({ card, index })}
           spread={spread}
           onSpread={setSpread}
+          onChoosePage={() => setOverview(true)}
           moving={!!moving}
           onPick={(to) => {
             if (!moving) return;
@@ -247,7 +260,7 @@ export function Planner({
             detail.index === undefined
               ? undefined // a card of the search is not in the binder yet
               : () => {
-                  setMoving({ card: detail.card, from: detail.index! });
+                  setMoving({ card: detail.card, from: detail.index!, chosen: false });
                   setDetail(null);
                   setOverview(true);
                 }

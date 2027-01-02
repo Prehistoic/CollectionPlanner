@@ -24,6 +24,8 @@ interface Props {
   /** The spread being shown (0 = the cover opening on the first page). */
   spread: number;
   onSpread: (spread: number) => void;
+  /** The page badge was clicked: choose a page. */
+  onChoosePage?: () => void;
   /** A card is being moved: clicking a pocket picks its destination. */
   moving?: boolean;
   onPick?: (index: number) => void;
@@ -37,6 +39,7 @@ export function Binder({
   onOpen,
   spread: requested,
   onSpread: setSpread,
+  onChoosePage,
   moving,
   onPick,
 }: Props) {
@@ -168,9 +171,14 @@ export function Binder({
       >
         ›
       </button>
-      <div className="page-badge" aria-live="polite">
+      <button
+        className="page-badge"
+        title="Choose a page"
+        aria-live="polite"
+        onClick={onChoosePage}
+      >
         {pageLabel(spread, collection.pages)}
-      </div>
+      </button>
     </div>
   );
 }
