@@ -17,6 +17,7 @@ import {
   sideFilled,
   sideLabel,
   spreadOfSide,
+  setLabel,
   tooltipLines,
   totalValue,
   validateNewCollection,
@@ -173,10 +174,10 @@ describe('isCollection', () => {
 
 describe('tooltipLines', () => {
   const perona: Card = { ...card('OP01-077'), name: 'Perona', rarity: 'UC', special: [] };
-  it('shows name, set/rarity/language, a gap, then the TCGplayer price', () => {
+  it('shows name, card number/rarity/language, a gap, then the TCGplayer price', () => {
     expect(tooltipLines(perona, 0.39)).toEqual([
       'Perona',
-      'OP-01 · UC · EN',
+      'OP01-077 · UC · EN',
       '',
       'TCGplayer: $0.39',
     ]);
@@ -184,7 +185,7 @@ describe('tooltipLines', () => {
   });
   it('shows special rarities', () => {
     expect(tooltipLines({ ...perona, rarity: 'SR', special: ['SP'] }, 1)[1]).toBe(
-      'OP-01 · SR SP · EN',
+      'OP01-077 · SR SP · EN',
     );
   });
 });
@@ -201,6 +202,18 @@ describe('sides of a page', () => {
     let c = createCollection({ game: 'onepiece', name: 'T', cols: 2, rows: 2, pages: 2 }, 'id', 1);
     c = placeCard(placeCard(c, 4, 'A'), 5, 'B'); // both on side 1 (back of page 1)
     expect([0, 1, 2].map((side) => sideFilled(c, side))).toEqual([0, 2, 0]);
+  });
+});
+
+describe('setLabel', () => {
+  it('drops the dash of a set', () => {
+    expect(['OP-01', 'ST-10', 'PRB-02', 'EB-03', 'P'].map(setLabel)).toEqual([
+      'OP01',
+      'ST10',
+      'PRB02',
+      'EB03',
+      'P',
+    ]);
   });
 });
 

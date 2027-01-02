@@ -625,7 +625,7 @@ button.danger-fill {
 }
 .card-modal {
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 20px;
 }
 .card-modal img {
@@ -638,8 +638,14 @@ button.danger-fill {
 .card-info {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 8px;
   min-width: 170px;
+}
+.card-number {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 4px;
 }
 .card-info .tip-price {
   margin-top: 6px;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { tooltipLines } from '../core/binder';
+import { rarityLabel, tooltipLines } from '../core/binder';
 import type { Card } from '../core/types';
 import { Modal } from './dialog';
 
@@ -17,7 +17,7 @@ export function CardDialog({
   onClose: () => void;
 }) {
   const [failed, setFailed] = useState(false);
-  const [name, meta, , priceLine] = tooltipLines(card, price);
+  const [name, , , priceLine] = tooltipLines(card, price);
   return (
     <Modal title={name} onClose={onClose} width="auto" closeButton>
       <div className="card-modal">
@@ -27,11 +27,16 @@ export function CardDialog({
           onError={() => setFailed(true)}
         />
         <div className="card-info">
-          <div className="muted">{meta}</div>
-          <div className="tip-price">{priceLine}</div>
+          <div>
+            <div className="card-number">{card.code}</div>
+            <div className="muted">
+              {rarityLabel(card)} · {card.language}
+            </div>
+            <div className="tip-price">{priceLine}</div>
+          </div>
           {onMove && (
             <button className="primary" onClick={onMove}>
-              Move to another pocket…
+              Move
             </button>
           )}
         </div>

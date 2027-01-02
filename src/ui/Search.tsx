@@ -9,7 +9,7 @@ import {
   useState,
   type DragEvent,
 } from 'react';
-import { clearSlot } from '../core/binder';
+import { clearSlot, setLabel } from '../core/binder';
 import { gridGeometry, visibleRows } from '../core/virtual';
 import { isActive, NO_FILTERS, searchCards, type Filters, type SearchIndex } from '../core/search';
 import type { ArtKind, Card, Collection } from '../core/types';
@@ -119,7 +119,7 @@ export const Search = memo(function Search({ game, index, onChange, onHover, onO
           <option value="">All sets</option>
           {index.sets.map((s) => (
             <option key={s} value={s}>
-              {s}
+              {setLabel(s)}
             </option>
           ))}
         </select>

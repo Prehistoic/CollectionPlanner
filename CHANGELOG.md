@@ -2,6 +2,8 @@
 
 ## 0.1.2 - 2027-01-02
 
+- Card information shows the card number in its set (for example `OP01-077`) when hovering and in the details, instead of the set with a dash; the set filter also lists sets without the dash (`OP01`).
+- In the card details, the button is now just "Move" and sits at the bottom of the information column.
 - Collections can be renamed from the collections screen (Rename on the tile).
 - The collection tiles are simpler: cards, pages and pockets on one line, and the estimated value below it in the accent colour.
 - Fixed several cards appearing in the drag while only one is moved: the interface is no longer selectable (text fields and messages still are), and a selection spanning several cards was being dragged as a whole.
