@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The search only keeps the rows of cards near the view in the page (it used to keep every card scrolled past), so a long session stays light and dragging stays reliable.
 - Click a card of the search results to see its details, as in the binder (without the Move button, since it is not in the binder yet).
 - Move a card to another pocket: "Move to another pocket…" in the card details opens a map of all the pages (with how full each is); choose one, then click the pocket. A card in the target pocket is swapped. Escape or Cancel gives up.
 - Dropping a card from the search on a pocket that already holds another card asks for confirmation before replacing it.

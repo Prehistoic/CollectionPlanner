@@ -1,12 +1,21 @@
-import { memo, useCallback, useDeferredValue, useMemo, useState, type DragEvent } from 'react';
+import {
+  memo,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+} from 'react';
 import { clearSlot } from '../core/binder';
+import { gridGeometry, visibleRows } from '../core/virtual';
 import { isActive, NO_FILTERS, searchCards, type Filters, type SearchIndex } from '../core/search';
 import type { ArtKind, Card, Collection } from '../core/types';
 import type { Game } from '../games/types';
 import { CardView } from './CardView';
 import { afterDrag } from './drag';
-
-const CHUNK = 90;
 
 const ART_FILTERS: { value: ArtKind; label: string; title: string }[] = [
   { value: 'standard', label: 'Standard', title: 'The base art of each card' },
@@ -36,10 +45,38 @@ export const Search = memo(function Search({
   onOpen,
 }: Props) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [shown, setShown] = useState(CHUNK);
+  const [view, setView] = useState({ scrollTop: 0, width: 0, height: 0 });
+  const grid = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);
   const deferred = useDeferredValue(filters);
   const results = useMemo(() => searchCards(index, deferred), [index, deferred]);
+  // Only the rows near the view are rendered (see core/virtual.ts).
+  useLayoutEffect(() => {
+    const el = grid.current;
+    if (!el) return;
+    const measure = () =>
+      setView({
+        scrollTop: el.scrollTop,
+        width: el.clientWidth,
+        height: el.clientHeight,
+      });
+    measure();
+    el.addEventListener('scroll', measure, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    return () => {
+      el.removeEventListener('scroll', measure);
+      observer?.disconnect();
+    };
+  }, []);
+  // A new search starts at the top.
+  useEffect(() => {
+    if (grid.current) grid.current.scrollTop = 0;
+  }, [results]);
+  const { cols, rowHeight } = gridGeometry(view.width);
+  const rows = Math.ceil(results.length / cols);
+  const [first, end] = visibleRows(view.scrollTop, view.height, rowHeight, rows);
+
   const startDrag = useCallback((e: DragEvent, card: Card) => {
     e.dataTransfer.setData('text/card', card.id);
     e.dataTransfer.effectAllowed = 'copy';
@@ -53,7 +90,6 @@ export const Search = memo(function Search({
   );
   const update = (patch: Partial<Filters>) => {
     setFilters((f) => ({ ...f, ...patch }));
-    setShown(CHUNK);
   };
 
   return (
@@ -156,30 +192,29 @@ export const Search = memo(function Search({
             className="link"
             onClick={() => {
               setFilters(NO_FILTERS);
-              setShown(CHUNK);
             }}
           >
             Clear
           </button>
         )}
       </div>
-      <div
-        className="results"
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          if (el.scrollTop + el.clientHeight > el.scrollHeight - 400) setShown((n) => n + CHUNK);
-        }}
-      >
-        {results.slice(0, shown).map((card) => (
-          <CardView
-            key={card.id}
-            card={card}
-            draggable
-            onHover={onHover}
-            onDragStart={startDrag}
-            onClick={open}
-          />
-        ))}
+      <div className="results" ref={grid}>
+        {/* The rows above and below the rendered ones are replaced by padding. */}
+        <div
+          className="results-grid"
+          style={{ paddingTop: first * rowHeight, paddingBottom: (rows - end) * rowHeight }}
+        >
+          {results.slice(first * cols, end * cols).map((card) => (
+            <CardView
+              key={card.id}
+              card={card}
+              draggable
+              onHover={onHover}
+              onDragStart={startDrag}
+              onClick={open}
+            />
+          ))}
+        </div>
       </div>
     </aside>
   );
