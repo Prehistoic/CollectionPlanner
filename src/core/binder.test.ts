@@ -17,6 +17,7 @@ import {
   defaultPageName,
   pageFilled,
   spreadOfPage,
+  insertionTarget,
   movePage,
   setLabel,
   pageTitle,
@@ -299,5 +300,25 @@ describe('changes that change nothing', () => {
     expect(swapSlots(c, 1, 2)).toBe(c); // two empty pockets
     expect(clearSlot(c, 3)).toBe(c);
     expect(swapSlots(c, 0, 1)).not.toBe(c);
+  });
+});
+
+describe('insertionTarget', () => {
+  it('turns the gap a page is dropped in into its new position', () => {
+    // pages 0 1 2 3; the gaps are 0 (before page 0) … 4 (after page 3)
+    expect([0, 1, 2, 3, 4].map((gap) => insertionTarget(1, gap))).toEqual([0, 1, 1, 2, 3]);
+    expect(insertionTarget(0, 4)).toBe(3);
+    expect(insertionTarget(3, 0)).toBe(0);
+  });
+  it('places the page where the gap is, once it has been moved', () => {
+    let c = createCollection({ game: 'onepiece', name: 'T', cols: 2, rows: 2, pages: 4 }, 'id', 1);
+    ['p0', 'p1', 'p2', 'p3'].forEach((id, page) => (c = placeCard(c, page * 4, id)));
+    const moved = movePage(c, 0, insertionTarget(0, 3)); // between p2 and p3
+    expect([0, 1, 2, 3].map((page) => moved.slots[page * 4]?.cardId)).toEqual([
+      'p1',
+      'p2',
+      'p0',
+      'p3',
+    ]);
   });
 });

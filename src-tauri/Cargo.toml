@@ -1,6 +1,6 @@
 [package]
 name = "collection-planner"
-version = "0.1.2"
+version = "0.1.3"
 description = "Desktop app to plan a One Piece TCG collection in a binder"
 license = "MIT"
 edition = "2021"

@@ -1,18 +1,20 @@
-import { useState, type DragEvent } from 'react';
+import { useState } from 'react';
 import {
   MAX_PAGE_NAME,
   defaultPageName,
+  insertionTarget,
   pageFilled,
   pageTitle,
   spreadOfPage,
 } from '../core/binder';
+import { edgeScroll } from '../core/scroll';
 import type { Collection } from '../core/types';
 import { Modal } from './dialog';
 
 /**
  * Every page as a small map of its pockets; choosing one opens the binder there. A page can be
  * given a name (the pencil), which then replaces "Page 1". It moves with its arrows, or by
- * dragging its handle onto another page.
+ * dragging its handle between two pages.
  */
 export function PageOverview({
   collection,
@@ -32,20 +34,22 @@ export function PageOverview({
   onClose: () => void;
 }) {
   const [editing, setEditing] = useState<number | null>(null);
-  const [over, setOver] = useState<number | null>(null);
+  /** The page being dragged, and the gap it would be dropped in (before page `gap`, from 0). */
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [gap, setGap] = useState<number | null>(null);
   const pockets = collection.cols * collection.rows;
   const commit = (page: number, name: string) => {
     onRename(page, name);
     setEditing(null);
   };
 
-  const dropOn = (e: DragEvent, page: number) => {
-    const from = e.dataTransfer.getData('text/page');
-    setOver(null);
-    if (from === '' || !onMovePage) return;
-    e.preventDefault();
-    onMovePage(Number(from), page);
+  const endDrag = () => {
+    setDragging(null);
+    setGap(null);
   };
+  /** A gap is shown only where dropping would move the page. */
+  const showGap = (position: number) =>
+    dragging !== null && gap === position && insertionTarget(dragging, position) !== dragging;
 
   const tile = (page: number) => {
     const filled = pageFilled(collection, page);
@@ -60,29 +64,28 @@ export function PageOverview({
     return (
       <div
         key={page}
-        className={`overview-page${over === page ? ' over' : ''}`}
+        className={`overview-page${showGap(page) ? ' gap-before' : ''}${showGap(page + 1) ? ' gap-after' : ''}`}
         onDragOver={(e) => {
-          if (onMovePage && e.dataTransfer.types.includes('text/page')) {
-            e.preventDefault();
-            setOver(page);
-          }
+          if (!onMovePage || !e.dataTransfer.types.includes('text/page')) return;
+          // The left half of a page is the gap before it, the right half the gap after it.
+          const box = e.currentTarget.getBoundingClientRect();
+          setGap(e.clientX < box.left + box.width / 2 ? page : page + 1);
         }}
-        onDragLeave={() => setOver((o) => (o === page ? null : o))}
-        onDrop={(e) => dropOn(e, page)}
       >
         {onMovePage && (
           <div className="overview-page-head">
             <span
               className="overview-handle"
               draggable
-              title="Drag onto another page to move this page there"
+              title="Drag between two pages to move this page there"
               onDragStart={(e) => {
                 e.dataTransfer.setData('text/page', String(page));
                 e.dataTransfer.effectAllowed = 'move';
+                setDragging(page);
                 const box = e.currentTarget.closest('.overview-page');
                 if (box) e.dataTransfer.setDragImage(box, 20, 20);
               }}
-              onDragEnd={() => setOver(null)}
+              onDragEnd={endDrag}
             >
               ⠿
             </span>
@@ -150,7 +153,26 @@ export function PageOverview({
 
   return (
     <Modal title="Choose a page" onClose={onClose} width={640} closeButton>
-      <div className="overview" style={{ '--cols': collection.cols } as React.CSSProperties}>
+      <div
+        className="overview"
+        style={{ '--cols': collection.cols } as React.CSSProperties}
+        onDragOver={(e) => {
+          if (!onMovePage || !e.dataTransfer.types.includes('text/page')) return;
+          e.preventDefault(); // allows the drop, also in the space between the pages
+          const box = e.currentTarget.getBoundingClientRect();
+          e.currentTarget.scrollTop += edgeScroll(e.clientY, box.top, box.bottom);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setGap(null);
+        }}
+        onDrop={(e) => {
+          const from = e.dataTransfer.getData('text/page');
+          if (from === '' || !onMovePage || gap === null) return;
+          e.preventDefault();
+          onMovePage(Number(from), insertionTarget(Number(from), gap));
+          endDrag();
+        }}
+      >
         {Array.from({ length: collection.pages }, (_, page) => tile(page))}
       </div>
     </Modal>
