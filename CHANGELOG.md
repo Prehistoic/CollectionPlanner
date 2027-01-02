@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The browser's right-click menu (Reload, Back, Inspect…) is hidden in the desktop app, except in text fields. Right-clicking a card in the binder still removes it.
 - The window no longer opens as a white rectangle that then grows: it starts hidden and maximized, with the dark background, and is shown once the app is painted.
 
 ## 0.1.1 - 2027-01-01
