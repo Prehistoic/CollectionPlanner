@@ -2,8 +2,9 @@
 
 ## 0.1.2 - 2027-01-02
 
-- Move a whole page (front and back, with their cards and names) in the page chooser: the ◀ ▶ arrows of a page, or drag its handle onto another page. The pages in between shift by one. Not available while a card is being moved.
-- Each side of a page (front and back) can be given a name: click the page badge under the binder to open the page chooser, then the pencil of a side. The name replaces "Page 1 · front" in the chooser and in the move banner, and is saved with the collection.
+- A page is a single page again, no longer a front and a back: the number of pages is even (two per leaf, as in a real binder). The binder still opens on the first page alone on the right and ends on the last page alone on the left, and the pages count as single pages (`Pages 2–3 / 20`). The + and − buttons add or remove two pages, and the CSV has no Side column any more. Your collections are converted when they are opened: a 20-page binder becomes 40 pages, with every card in place.
+- Pages can be named: click the page badge under the binder to open the page chooser, then the pencil of a page. The name replaces "Page 1" in the chooser and in the move banner, and is saved with the collection.
+- Move a page (with its cards and name) in the page chooser: the ◀ ▶ arrows of a page, or drag its handle onto another page. The pages in between shift by one. Not available while a card is being moved.
 - Closing the page chooser after "Move" without choosing a page gives up the move.
 - Card information shows the card number in its set (for example `OP01-077`) when hovering and in the details, instead of the set with a dash; the set filter also lists sets without the dash (`OP01`).
 - In the card details, the button is now just "Move" and sits at the bottom of the information column.
@@ -13,7 +14,7 @@
 - Fixed cards being lost when several are dropped in quick succession: each change now applies to the latest state of the collection.
 - The search only keeps the rows of cards near the view in the page (it used to keep every card scrolled past), so a long session stays light and dragging stays reliable.
 - Click a card of the search results to see its details, as in the binder (without the Move button, since it is not in the binder yet).
-- Move a card to another pocket: "Move to another pocket…" in the card details opens a map of all the pages (with how full each is); choose one, then click the pocket. A card in the target pocket is swapped. Escape or Cancel gives up.
+- Move a card to another pocket: "Move" in the card details opens a map of all the pages (with how full each is); choose one, then click the pocket. A card in the target pocket is swapped. Escape or Cancel gives up.
 - Dropping a card from the search on a pocket that already holds another card asks for confirmation before replacing it.
 - The browser's right-click menu (Reload, Back, Inspect…) is hidden in the desktop app, except in text fields. Right-clicking a card in the binder still removes it.
 - The window no longer opens as a white rectangle that then grows: it starts hidden and maximized, with the dark background, and is shown once the app is painted.
