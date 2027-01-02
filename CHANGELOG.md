@@ -2,6 +2,7 @@
 
 ## 0.1.2 - 2027-01-02
 
+- Fixed the tooltip staying on screen after removing a card with a right-click.
 - Move a whole page (front and back, with their cards and names) in the page chooser: the ◀ ▶ arrows of a page, or drag its handle onto another page. The pages in between shift by one. Not available while a card is being moved.
 - Each side of a page (front and back) can be given a name: click the page badge under the binder to open the page chooser, then the pencil of a side. The name replaces "Page 1 · front" in the chooser and in the move banner, and is saved with the collection.
 - Closing the page chooser after "Move" without choosing a page gives up the move.

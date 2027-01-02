@@ -38,7 +38,14 @@ function dropFromSearch(slot: number, cardId: string) {
   act(() => flushDrag());
 }
 
-function setup(collection = empty, extra: { moving?: boolean; onPick?: (i: number) => void } = {}) {
+function setup(
+  collection = empty,
+  extra: {
+    moving?: boolean;
+    onPick?: (i: number) => void;
+    onHover?: (e: unknown, card: Card) => void;
+  } = {},
+) {
   const onChange = vi.fn();
   render(
     <>
@@ -112,5 +119,16 @@ describe('quick successive drops', () => {
       empty,
     );
     expect(applied.slots.slice(0, 2).map((s) => s?.cardId)).toEqual(['A', 'B']);
+  });
+});
+
+describe('removing a card with a right-click', () => {
+  it('hides its tooltip, since the card disappears and no mouseleave follows', () => {
+    const onHover = vi.fn();
+    const onChange = setup(placeCard(empty, 0, 'A'), { onHover });
+    const slot = document.querySelector('.sheet:not(.dummy) .slot')!;
+    fireEvent.contextMenu(slot.querySelector('.card')!);
+    expect(onHover).toHaveBeenCalledWith(null, expect.objectContaining({ id: 'A' }));
+    expect(onChange).toHaveBeenCalledTimes(1);
   });
 });
