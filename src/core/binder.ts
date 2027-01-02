@@ -210,6 +210,13 @@ export function movePage(c: Collection, from: number, to: number): Collection {
   return moved;
 }
 
+/**
+ * Where a page ends up when it is dropped in the gap `position` (before page `position`, from 0;
+ * `pages` is the gap after the last page): the gap right before or after the page changes nothing.
+ */
+export const insertionTarget = (from: number, position: number): number =>
+  position > from ? position - 1 : position;
+
 /** The first card of the binder, used as the cover of its tile. */
 export function coverCardId(c: Collection): string | undefined {
   return c.slots.find((s) => s !== null)?.cardId;
