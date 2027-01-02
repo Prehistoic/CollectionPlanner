@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import {
   POCKET_LAYOUTS,
   MAX_PAGES,
@@ -208,27 +209,30 @@ function Tile({
         ≈ {money(total)}
         {unpriced ? '*' : ''}
       </div>
-      {renaming && (
-        // The dialog is inside the tile: its clicks must not open the collection.
-        <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-          <RenameDialog
-            current={c.name}
-            onCancel={() => setRenaming(false)}
-            onRename={async (name) => {
-              setRenaming(false);
-              try {
-                await saveCollection(renameCollection(c, name));
-                onChanged();
-              } catch (e) {
-                await dialogs.alert({
-                  title: 'Could not rename',
-                  message: e instanceof Error ? e.message : String(e),
-                });
-              }
-            }}
-          />
-        </div>
-      )}
+      {renaming &&
+        // Rendered in the body: the tile is transformed, which would confine the overlay to it.
+        // React events still bubble to the tile, so its clicks must not open the collection.
+        createPortal(
+          <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+            <RenameDialog
+              current={c.name}
+              onCancel={() => setRenaming(false)}
+              onRename={async (name) => {
+                setRenaming(false);
+                try {
+                  await saveCollection(renameCollection(c, name));
+                  onChanged();
+                } catch (e) {
+                  await dialogs.alert({
+                    title: 'Could not rename',
+                    message: e instanceof Error ? e.message : String(e),
+                  });
+                }
+              }}
+            />
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
