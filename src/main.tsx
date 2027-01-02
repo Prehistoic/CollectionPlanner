@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './index.css';
 import { isDesktop } from './storage/files';
+import { disableNativeContextMenu } from './ui/contextMenu';
 import { showWindow } from './ui/showWindow';
 
 const root = document.getElementById('root');
@@ -13,4 +14,7 @@ createRoot(root).render(
   </StrictMode>,
 );
 
-if (isDesktop()) void showWindow();
+if (isDesktop()) {
+  disableNativeContextMenu();
+  void showWindow();
+}
