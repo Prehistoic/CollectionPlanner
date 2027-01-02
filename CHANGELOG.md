@@ -2,6 +2,8 @@
 
 ## 0.1.2 - 2027-01-02
 
+- Card information shows the card number in its set (for example `OP01-077`) when hovering and in the details, instead of the set with a dash; the set filter also lists sets without the dash (`OP01`).
+- In the card details, the button is now just "Move" and sits at the bottom of the information column.
 - Fixed several cards appearing in the drag while only one is moved: the interface is no longer selectable (text fields and messages still are), and a selection spanning several cards was being dragged as a whole.
 - Fixed cards being lost when several are dropped in quick succession: each change now applies to the latest state of the collection.
 - The search only keeps the rows of cards near the view in the page (it used to keep every card scrolled past), so a long session stays light and dragging stays reliable.

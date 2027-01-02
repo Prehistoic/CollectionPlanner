@@ -215,10 +215,14 @@ export function money(n: number | undefined): string {
 /** Rarity as shown on the card: `SR`, or `SR SP` for a special print. */
 export const rarityLabel = (card: Card): string => [card.rarity, ...card.special].join(' ');
 
+/** A set as shown to the user, without its dash: `OP-01` is `OP01` (as in the card numbers). */
+export const setLabel = (set: string): string => set.replace('-', '');
+
+/** Name, card number in its set, rarity and language, a gap, then the price. */
 export function tooltipLines(card: Card, price: number | undefined): string[] {
   return [
     card.name,
-    `${card.set} · ${rarityLabel(card)} · ${card.language}`,
+    `${card.code} · ${rarityLabel(card)} · ${card.language}`,
     '',
     `TCGplayer: ${money(price)}`,
   ];
