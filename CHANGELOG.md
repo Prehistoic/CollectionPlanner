@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 - 2027-01-02
 
 - The search only keeps the rows of cards near the view in the page (it used to keep every card scrolled past), so a long session stays light and dragging stays reliable.
 - Click a card of the search results to see its details, as in the binder (without the Move button, since it is not in the binder yet).
