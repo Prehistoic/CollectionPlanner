@@ -701,7 +701,7 @@ button.link:hover {
   gap: 10px;
   max-height: 60vh;
   overflow: auto;
-  padding: 2px;
+  padding: 2px 10px; /* room for the bar showing where a page would be dropped */
 }
 .overview-side {
   display: grid;
@@ -826,9 +826,25 @@ textarea,
   border: 1px solid var(--line);
   border-radius: 10px;
 }
-.overview-page.over {
-  border-color: var(--accent);
-  background: #e5a03a14;
+.overview-page {
+  position: relative;
+}
+/* Where a dragged page would be dropped: a bar in the gap before or after this page. */
+.overview-page.gap-before::before,
+.overview-page.gap-after::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.overview-page.gap-before::before {
+  left: -7px;
+}
+.overview-page.gap-after::after {
+  right: -7px;
 }
 .overview-page-head {
   display: flex;
